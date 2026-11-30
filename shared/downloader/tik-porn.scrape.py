@@ -1,4 +1,4 @@
-# "for:anya.v3"
+# "for:anya.v3:all@>=3.0.1"
 
 import sys
 import subprocess
@@ -6,24 +6,25 @@ import json
 import re
 import random
 
-# Auto-install missing packages silently
+# Auto-install missing packages silently without bloating pip cache
 try:
     import requests
     from bs4 import BeautifulSoup
 except ImportError:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "requests", "beautifulsoup4"],
+        [sys.executable, "-m", "pip", "install", "--no-cache-dir", "requests", "beautifulsoup4"],
         stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL
+        stderr=subprocess.DEVNULL,
     )
     import requests
     from bs4 import BeautifulSoup
 
+
 def get_file_size_stalker(session, url):
-    """Obtains video file size via HEAD request without downloading the file"""
+    """Obtains video file size via HEAD request without downloading the file."""
     try:
         res = session.head(url, allow_redirects=True, timeout=5)
-        content_length = res.headers.get('content-length') or res.headers.get('Content-Length')
+        content_length = res.headers.get("content-length") or res.headers.get("Content-Length")
         if content_length and content_length.isdigit():
             size_bytes = int(content_length)
             size_mb = size_bytes / (1024 * 1024)
@@ -33,6 +34,7 @@ def get_file_size_stalker(session, url):
     except Exception:
         pass
     return "Unknown"
+
 
 def scrape_tik_porn(page=None, limit=1):
     if not page or str(page).lower() == "random":
@@ -48,20 +50,20 @@ def scrape_tik_porn(page=None, limit=1):
 
     session = requests.Session()
     session.headers.update({
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     })
 
     try:
         res = session.get(page_url, timeout=30)
         res.raise_for_status()
-        soup = BeautifulSoup(res.text, 'html.parser')
+        soup = BeautifulSoup(res.text, "html.parser")
 
         video_links = []
-        for link in soup.find_all('a', href=True):
-            href = link.get('href')
-            if href and '/video/' in href:
-                full_url = href if href.startswith('http') else f"{base_url}{href}"
+        for link in soup.find_all("a", href=True):
+            href = link.get("href")
+            if href and "/video/" in href:
+                full_url = href if href.startswith("http") else f"{base_url}{href}"
                 if full_url not in video_links:
                     video_links.append(full_url)
 
@@ -71,39 +73,39 @@ def scrape_tik_porn(page=None, limit=1):
         for v_url in target_urls:
             try:
                 v_res = session.get(v_url, timeout=30)
-                v_soup = BeautifulSoup(v_res.text, 'html.parser')
+                v_soup = BeautifulSoup(v_res.text, "html.parser")
 
                 raw_mp4_urls = []
                 mp4_pattern = r'https?://[^\s"\']+\.mp4[^\s"\']*'
                 raw_mp4_urls.extend(re.findall(mp4_pattern, v_res.text))
 
-                for src_tag in v_soup.find_all('source'):
-                    src = src_tag.get('src')
+                for src_tag in v_soup.find_all("source"):
+                    src = src_tag.get("src")
                     if src:
                         raw_mp4_urls.append(src)
 
                 valid_mp4s = []
                 for candidate in raw_mp4_urls:
-                    full_mp4 = candidate if candidate.startswith('http') else f"{base_url}{candidate}"
-                    clean_path = full_mp4.split('?')[0]
-                    if clean_path.lower().endswith('.mp4') and full_mp4 not in valid_mp4s:
+                    full_mp4 = candidate if candidate.startswith("http") else f"{base_url}{candidate}"
+                    clean_path = full_mp4.split("?")[0]
+                    if clean_path.lower().endswith(".mp4") and full_mp4 not in valid_mp4s:
                         valid_mp4s.append(full_mp4)
 
                 for mp4_url in valid_mp4s:
                     file_size = get_file_size_stalker(session, mp4_url)
                     results.append({
                         "size": file_size,
-                        "url": mp4_url
+                        "url": mp4_url,
                     })
 
             except Exception:
                 pass
 
-        # Write clean JSON array directly to stdout for Node.js
         sys.stdout.write(json.dumps(results, ensure_ascii=False))
 
     except Exception:
         sys.stdout.write("[]")
+
 
 if __name__ == "__main__":
     raw_config = sys.argv[1] if len(sys.argv) > 1 else "{}"
@@ -114,5 +116,5 @@ if __name__ == "__main__":
 
     scrape_tik_porn(
         page=config.get("page", None),
-        limit=config.get("limit", 1)
+        limit=config.get("limit", 1),
     )

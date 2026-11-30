@@ -1,20 +1,50 @@
 [
   {
-    "url": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/arcade/tower.js",
+    "id": "towers",
+    "name": "Towers",
+    "owner": "PikaBotz",
+    "type": "command",
     "category": "arcade",
-    "desc": "Climb the tower! Pick safe doors to multiply your money, but avoid the bombs.",
-    "type": "command"
+    "minVersion": "3.0.1",
+    "desc": "Climb the 8-floor tower! Pick safe doors to multiply your money, but avoid the bombs.",
+    "platforms": {
+      "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/arcade/towers.js",
+      "TG": {
+        "url": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/arcade/towers.js",
+        "minVersion": "3.0.1"
+      }
+    }
   },
   {
-    "url": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/fun/checkgcfun.js",
+    "id": "checkgcfun",
+    "name": "Group Fun Checks",
+    "owner": "PikaBotz",
+    "type": "pack",
     "category": "fun",
-    "desc": "Check for various possibilities percentages in group chats.",
-    "type": "pack"
-  },
-    {
-    "url": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/downloader/tikporn.js",
-    "category": "nsfw",
-    "desc": "Wide range of Tiktok style short porn videos.",
-    "type": "command"
+    "minVersion": "3.0.1",
+    "desc": "40 group fun check commands (percentage checks + character traits).",
+    "platforms": {
+      "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/fun/checkgcfun.js",
+      "TG": {
+        "url": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/fun/checkgcfun.js",
+        "minVersion": "3.0.1"
+      }
     }
+  },
+  {
+    "id": "tikporn",
+    "name": "TikPorn",
+    "owner": "PikaBotz",
+    "type": "command",
+    "category": "nsfw",
+    "minVersion": "3.0.1",
+    "desc": "Wide range of TikTok-style short NSFW videos.",
+    "platforms": {
+      "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/downloader/tikporn.js",
+      "TG": {
+        "url": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/downloader/tikporn.js",
+        "minVersion": "3.0.1"
+      }
+    }
+  }
 ]
