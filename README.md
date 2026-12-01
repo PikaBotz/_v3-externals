@@ -33,14 +33,14 @@ _v3-externals/
 ├── _test/                         # Reference plugins demonstrating headers, shared deps & npm auto-install
 │   ├── _test.js
 │   └── _test2.js
-├── storage/                       # Remote canvas image assets fetched by AnyaBotV3 (DO NOT MOVE)
+├── storage/                       # Remaining remote canvas image assets fetched by AnyaBotV3 (DO NOT MOVE)
 ├── pluginStore.json               # Multi-platform + SemVer store catalog (DO NOT MOVE)
 ├── bannedUsers.json               # Remote user blocklist fetched by wa/server.js (DO NOT MOVE)
 ├── latest_version.txt             # Remote version reference fetched by index.js (DO NOT MOVE)
 └── README.md
 ```
 
-> **Important:** Never rename or move `pluginStore.json`, `bannedUsers.json`, `latest_version.txt`, or `storage/` — AnyaBotV3 fetches them from fixed root URLs.
+> **Important:** Never rename or move `pluginStore.json`, `bannedUsers.json`, `latest_version.txt`, or `storage/` — AnyaBotV3 fetches them from fixed root URLs. The large loli-license net texture was removed from `storage/`; AnyaBotV3 now draws that mesh procedurally in `services/canvas/maker_loliLicense.js`.
 
 ---
 
