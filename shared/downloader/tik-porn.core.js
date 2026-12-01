@@ -9,8 +9,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 /**
- * Scrapes TikPorn video URLs and file sizes silently via the companion Python helper.
- * Includes a hard timeout so a stalled upstream request can never hang a worker.
+ * Scrapes TikPorn video URLs and file sizes via the companion Python helper.
+ * Captures stderr and logs actionable diagnostics via `global.logIt` so failures
+ * are never silent, while enforcing a hard process timeout.
  *
  * @param {Object} [options]
  * @param {number|string} [options.page="random"] - Specific page number or "random".
@@ -24,6 +25,11 @@ export async function getTikPornVideos(options = {}) {
   return new Promise((resolve) => {
     const scriptPath = path.join(__dirname, "tik-porn.scrape.py");
     const rootDir = process.cwd();
+
+    if (!fs.existsSync(scriptPath)) {
+      global.logIt?.error(`TikPorn scraper missing at ${scriptPath}`, { label: "[TIKPORN]" });
+      return resolve([]);
+    }
 
     const venvCandidates = [
       path.join(rootDir, "python_runtime", "bin", "python"),
@@ -46,11 +52,12 @@ export async function getTikPornVideos(options = {}) {
     const jsonConfig = JSON.stringify({ page, limit });
     const pyProcess = spawn(pythonBin, [scriptPath, jsonConfig], {
       cwd: rootDir,
-      stdio: ["ignore", "pipe", "ignore"],
+      stdio: ["ignore", "pipe", "pipe"],
     });
 
     let settled = false;
     let outputBuffer = "";
+    let stderrBuffer = "";
 
     const finish = (val) => {
       if (settled) return;
@@ -61,6 +68,10 @@ export async function getTikPornVideos(options = {}) {
 
     const timer = setTimeout(() => {
       try { pyProcess.kill("SIGKILL"); } catch {}
+      global.logIt?.error(
+        `TikPorn scraper timed out after ${timeoutMs}ms (python=${pythonBin})${stderrBuffer.trim() ? ` | stderr: ${stderrBuffer.trim().slice(0, 400)}` : ""}`,
+        { label: "[TIKPORN]" },
+      );
       finish([]);
     }, timeoutMs);
     timer.unref?.();
@@ -69,15 +80,46 @@ export async function getTikPornVideos(options = {}) {
       outputBuffer += data.toString();
     });
 
-    pyProcess.on("close", () => {
+    pyProcess.stderr.on("data", (data) => {
+      if (stderrBuffer.length < 4000) stderrBuffer += data.toString();
+    });
+
+    pyProcess.on("close", (code) => {
+      const errText = stderrBuffer.trim();
+      if (code !== 0) {
+        global.logIt?.error(
+          `TikPorn scraper exited with code ${code} (python=${pythonBin})${errText ? `: ${errText.slice(0, 500)}` : ""}`,
+          { label: "[TIKPORN]" },
+        );
+        return finish([]);
+      }
+
+      const raw = outputBuffer.trim();
       try {
-        const parsed = JSON.parse(outputBuffer.trim());
-        finish(Array.isArray(parsed) ? parsed : []);
-      } catch {
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed) ? parsed : [];
+        if (list.length === 0) {
+          global.logIt?.warn(
+            `TikPorn returned 0 videos${errText ? ` | details: ${errText.slice(0, 500)}` : ""}`,
+            { label: "[TIKPORN]" },
+          );
+        }
+        finish(list);
+      } catch (parseErr) {
+        global.logIt?.error(
+          `TikPorn invalid JSON output: ${parseErr.message} | stdout="${raw.slice(0, 200)}"${errText ? ` | stderr="${errText.slice(0, 300)}"` : ""}`,
+          { label: "[TIKPORN]" },
+        );
         finish([]);
       }
     });
 
-    pyProcess.on("error", () => finish([]));
+    pyProcess.on("error", (err) => {
+      global.logIt?.error(
+        `TikPorn failed to spawn Python (${pythonBin}): ${err?.message || err}`,
+        { label: "[TIKPORN]" },
+      );
+      finish([]);
+    });
   });
 }
