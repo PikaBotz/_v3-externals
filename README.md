@@ -28,11 +28,7 @@ _v3-externals/
 │   ├── downloader/
 │   │   ├── tik-porn.core.js       # Node wrapper with 45s timeout for Python scraper
 │   │   └── tik-porn.scrape.py     # Python scraper (requests + BeautifulSoup, --no-cache-dir)
-│   ├── fun/checkgcfun.core.js     # Deduplicated 40-command catalog & character traits
-│   └── _test.helper.js            # Shared helper used by _test/ reference plugins
-├── _test/                         # Reference plugins demonstrating headers, shared deps & npm auto-install
-│   ├── _test.js
-│   └── _test2.js
+│   └── fun/checkgcfun.core.js     # Deduplicated 40-command catalog & character traits
 ├── storage/                       # Remaining remote canvas image assets fetched by AnyaBotV3 (DO NOT MOVE)
 ├── pluginStore.json               # Multi-platform + SemVer store catalog (DO NOT MOVE)
 ├── bannedUsers.json               # Remote user blocklist fetched by wa/server.js (DO NOT MOVE)
@@ -40,7 +36,7 @@ _v3-externals/
 └── README.md
 ```
 
-> **Important:** Never rename or move `pluginStore.json`, `bannedUsers.json`, `latest_version.txt`, or `storage/` — AnyaBotV3 fetches them from fixed root URLs. The large loli-license net texture was removed from `storage/`; AnyaBotV3 now draws that mesh procedurally in `services/canvas/maker_loliLicense.js`.
+> **Important:** Never rename or move `pluginStore.json`, `bannedUsers.json`, `latest_version.txt`, or `storage/` — AnyaBotV3 fetches them from fixed root URLs. The large loli-license net texture and the iPhone UI icon assets were removed from `storage/`; AnyaBotV3 now draws the net mesh procedurally in `services/canvas/maker_loliLicense.js`. The `_test/` reference plugins and `shared/_test.helper.js` were also removed.
 
 ---
 
