@@ -1,6 +1,8 @@
-// "for:anya.v3:tg@>=3.0.1"
+// "for:anya.v3:tg@>=3.1.0"
 
-import { cmd, func, H, resolveTargets, displayName } from "#lib/index.js";
+import { cmd } from "#core/plugins.js";
+import func from "#core/utilities.js";
+import { H, resolveTargets, displayName } from "#tg/utils.js";
 import {
   FUN_CHECK_COMMANDS,
   randomPercent,

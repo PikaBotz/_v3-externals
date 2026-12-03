@@ -1,8 +1,11 @@
-// "for:anya.v3:tg@>=3.0.1"
+// "for:anya.v3:tg@>=3.1.0"
 
 import Cg from "../../../config.js";
-import { cmd, cooldownForSpecificCommands, func, H } from "#lib/index.js";
+import { cmd } from "#core/plugins.js";
+import { cooldownForSpecificCommands } from "#core/cooldown.js";
+import func from "#core/utilities.js";
 import { Leveling } from "#core/leveling/index.js";
+import { H, withSummoner, cbReplyParams } from "#tg/utils.js";
 import { TowersLogic } from "../../shared/arcade/towers.core.js";
 
 export const install = {
@@ -45,7 +48,7 @@ async function consumeTowersPremiumCredit(ownerId) {
   const bot = await global.db.get({ category: "SYSTEM.TG", id: "single_instance" });
   if (!bot?.premium) return { ok: true };
   const tgOwner = String(process.env.TELEGRAM_OWNER_ID || "").replace(/^@/, "");
-  const isMod = String(ownerId) === tgOwner || bot.modlist?.some((item) => String(item.id) === String(ownerId));
+  const isMod = String(ownerId) === tgOwner || bot.modlist?.some((item) => String(item.id) === String(ownerId) && (!item.validity || item.validity >= Date.now()));
   if (isMod) return { ok: true };
 
   const user = await global.db.get({ category: "USER.TG", id: ownerId });
@@ -262,9 +265,10 @@ export default [
     if (action === "again") {
       await telegram.editMessageReplyMarkup(chatId, msgId, undefined, { inline_keyboard: [] }).catch(() => null);
       await answer();
-      await telegram.sendMessage(chatId, towersLevelText(), {
+      await telegram.sendMessage(chatId, withSummoner(ctx.from, towersLevelText()), {
         parse_mode: "HTML",
         reply_markup: towersLevelKeyboard(owner),
+        ...cbReplyParams(ctx),
       });
       return;
     }

@@ -5,13 +5,13 @@
     "owner": "PikaBotz",
     "type": "command",
     "category": "arcade",
-    "minVersion": "3.0.1",
+    "minVersion": "3.1.0",
     "desc": "Climb the 8-floor tower! Pick safe doors to multiply your money, but avoid the bombs.",
     "platforms": {
       "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/arcade/towers.js",
       "TG": {
         "url": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/arcade/towers.js",
-        "minVersion": "3.0.1"
+        "minVersion": "3.1.0"
       }
     }
   },
@@ -21,13 +21,13 @@
     "owner": "PikaBotz",
     "type": "pack",
     "category": "fun",
-    "minVersion": "3.0.1",
+    "minVersion": "3.1.0",
     "desc": "40 group fun check commands (percentage checks + character traits).",
     "platforms": {
       "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/fun/checkgcfun.js",
       "TG": {
         "url": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/fun/checkgcfun.js",
-        "minVersion": "3.0.1"
+        "minVersion": "3.1.0"
       }
     }
   },
@@ -37,13 +37,13 @@
     "owner": "PikaBotz",
     "type": "command",
     "category": "nsfw",
-    "minVersion": "3.0.1",
+    "minVersion": "3.1.0",
     "desc": "Wide range of TikTok-style short NSFW videos.",
     "platforms": {
       "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/downloader/tikporn.js",
       "TG": {
         "url": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/downloader/tikporn.js",
-        "minVersion": "3.0.1"
+        "minVersion": "3.1.0"
       }
     }
   }

@@ -4,7 +4,7 @@ Official multi-platform external plugin store, shared backend helpers, and remot
 
 ### Stack
 - **Languages:** JavaScript (ESM, primary), Python (helper scrapers/scripts)
-- **Runtime:** Node.js `20.x–25.x` (`AnyaBotV3 >= 3.0.1`)
+- **Runtime:** Node.js `20.x–25.x` (`AnyaBotV3 >= 3.1.0`)
 - **Distribution:** Consumed directly at runtime by `core/plugins.external.js` via GitHub Raw URLs
 
 ---
@@ -14,11 +14,11 @@ Official multi-platform external plugin store, shared backend helpers, and remot
 ```text
 _v3-externals/
 ├── plugins/
-│   ├── wa/                        # WhatsApp plugins (// "for:anya.v3:wa@>=3.0.1")
+│   ├── wa/                        # WhatsApp plugins (// "for:anya.v3:wa@>=3.1.0")
 │   │   ├── arcade/towers.js       # 8-floor tower climbing game
 │   │   ├── downloader/tikporn.js  # Short NSFW video fetcher (respects group.nsfw)
 │   │   └── fun/checkgcfun.js      # 40 group fun check commands
-│   ├── tg/                        # Telegram plugins with HTML + inline buttons (// "for:anya.v3:tg@>=3.0.1")
+│   ├── tg/                        # Telegram plugins with HTML + inline buttons (// "for:anya.v3:tg@>=3.1.0")
 │   │   ├── arcade/towers.js       # Interactive inline-button Towers game
 │   │   ├── downloader/tikporn.js  # Short NSFW video fetcher with URL fallback
 │   │   └── fun/checkgcfun.js      # 40 group fun check commands (reply/@user/random)
@@ -36,7 +36,7 @@ _v3-externals/
 └── README.md
 ```
 
-> **Important:** Never rename or move `pluginStore.json`, `bannedUsers.json`, `latest_version.txt`, or `storage/` — AnyaBotV3 fetches them from fixed root URLs. The large loli-license net texture and the iPhone UI icon assets were removed from `storage/`; AnyaBotV3 now draws the net mesh procedurally in `services/canvas/maker_loliLicense.js`. The `_test/` reference plugins and `shared/_test.helper.js` were also removed.
+> **Important:** Never rename or move `pluginStore.json`, `bannedUsers.json`, `latest_version.txt`, or `storage/` — AnyaBotV3 fetches them from fixed root URLs. The large loli-license net texture and the iPhone UI icon assets were removed from `storage/`; AnyaBotV3 now draws the net mesh procedurally in `services/canvas/maker/loliLicense.js`. (`latest_version.txt` is retained for legacy installs; `v3.1.0+` reads release metadata from Cloudflare R2 `manifest.json`.) The `_test/` reference plugins and `shared/_test.helper.js` were also removed.
 
 ---
 
@@ -44,9 +44,9 @@ _v3-externals/
 
 | Plugin | Category | Platforms | Min Bot Version | Shared Helper(s) | Commands |
 | --- | --- | --- | --- | --- | --- |
-| **Towers** (`towers.js`) | `arcade` | `🌐 WA • TG` | `v3.0.1+` | `shared/arcade/towers.core.js` | `towers` (`tower`) |
-| **Group Fun Checks** (`checkgcfun.js`) | `fun` | `🌐 WA • TG` | `v3.0.1+` | `shared/fun/checkgcfun.core.js` | 40 commands (`gaycheck`…`charactercheck`) |
-| **TikPorn** (`tikporn.js`) | `nsfw` | `🌐 WA • TG` | `v3.0.1+` | `shared/downloader/tik-porn.core.js`, `tik-porn.scrape.py` | `tikporn` (`tiktokporn`, `porntik`, `tporn`, `pornt`) |
+| **Towers** (`towers.js`) | `arcade` | `🌐 WA • TG` | `v3.1.0+` | `shared/arcade/towers.core.js` | `towers` (`tower`) |
+| **Group Fun Checks** (`checkgcfun.js`) | `fun` | `🌐 WA • TG` | `v3.1.0+` | `shared/fun/checkgcfun.core.js` | 40 commands (`gaycheck`…`charactercheck`) |
+| **TikPorn** (`tikporn.js`) | `nsfw` | `🌐 WA • TG` | `v3.1.0+` | `shared/downloader/tik-porn.core.js`, `tik-porn.scrape.py` | `tikporn` (`tiktokporn`, `porntik`, `tporn`, `pornt`) |
 
 ---
 
@@ -85,13 +85,15 @@ Python helpers use `#` instead of `//`:
 ```
 
 ### 2. Subpath Imports & Shared Dependencies
-Always use AnyaBotV3's subpath imports (`#lib/index.js`, `#core/leveling/index.js`) so external plugins work cleanly from `plugins/<platform>/externalPlugins/`:
+Always use AnyaBotV3's direct subpath imports (`#core/*`, `#services/*`, `#wa/*`, `#tg/*` — legacy `#lib/index.js` was retired in `v3.1.0`) so external plugins work cleanly from `plugins/<platform>/externalPlugins/`:
 
 ```js
-// "for:anya.v3:tg@>=3.0.1"
+// "for:anya.v3:tg@>=3.1.0"
 
-import { cmd, cooldownForSpecificCommands, H } from "#lib/index.js";
+import { cmd } from "#core/plugins.js";
+import { cooldownForSpecificCommands } from "#core/cooldown.js";
 import { Leveling } from "#core/leveling/index.js";
+import { H, withSummoner, cbReplyParams } from "#tg/utils.js";
 import { TowersLogic } from "../../shared/arcade/towers.core.js";
 
 export const install = {

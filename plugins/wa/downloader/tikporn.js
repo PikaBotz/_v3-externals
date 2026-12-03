@@ -1,7 +1,7 @@
-// "for:anya.v3:wa@>=3.0.1"
+// "for:anya.v3:wa@>=3.1.0"
 
 import Cg from "../../../config.js";
-import { cmd } from "#lib/index.js";
+import { cmd } from "#core/plugins.js";
 import { getTikPornVideos } from "../../shared/downloader/tik-porn.core.js";
 
 export const install = {

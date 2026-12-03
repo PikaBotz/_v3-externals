@@ -1,6 +1,7 @@
-// "for:anya.v3:wa@>=3.0.1"
+// "for:anya.v3:wa@>=3.1.0"
 
-import { cmd, func } from "#lib/index.js";
+import { cmd } from "#core/plugins.js";
+import func from "#core/utilities.js";
 import {
   FUN_CHECK_COMMANDS,
   randomPercent,

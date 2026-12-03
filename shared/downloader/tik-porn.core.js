@@ -24,7 +24,9 @@ export async function getTikPornVideos(options = {}) {
 
   return new Promise((resolve) => {
     const scriptPath = path.join(__dirname, "tik-porn.scrape.py");
-    const rootDir = process.cwd();
+    const rootDir = fs.existsSync(path.resolve(__dirname, "../../../package.json"))
+      ? path.resolve(__dirname, "../../..")
+      : process.cwd();
 
     if (!fs.existsSync(scriptPath)) {
       global.logIt?.error(`TikPorn scraper missing at ${scriptPath}`, { label: "[TIKPORN]" });
@@ -32,6 +34,14 @@ export async function getTikPornVideos(options = {}) {
     }
 
     const venvCandidates = [
+      ...(process.env.VIRTUAL_ENV
+        ? [
+            path.join(process.env.VIRTUAL_ENV, "bin", "python"),
+            path.join(process.env.VIRTUAL_ENV, "Scripts", "python.exe"),
+          ]
+        : []),
+      "/opt/venv/bin/python",
+      "/opt/venv/bin/python3",
       path.join(rootDir, "python_runtime", "bin", "python"),
       path.join(rootDir, "python_runtime", "bin", "python3"),
       path.join(rootDir, "python_runtime", "python"),

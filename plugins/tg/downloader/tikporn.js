@@ -1,7 +1,8 @@
-// "for:anya.v3:tg@>=3.0.1"
+// "for:anya.v3:tg@>=3.1.0"
 
 import Cg from "../../../config.js";
-import { cmd, H } from "#lib/index.js";
+import { cmd } from "#core/plugins.js";
+import { H } from "#tg/utils.js";
 import { getTikPornVideos } from "../../shared/downloader/tik-porn.core.js";
 
 export const install = {
@@ -73,7 +74,7 @@ export default [
         await msg.delete(waiting).catch(() => {});
         return { executed: true, metadata, usePremiumCredit: 1 };
       } catch (err) {
-        await msg.edit(`❌ ${b("Failed to send video:")} ${i(esc(err?.message || err))}`, {
+        await msg.edit(`❌ ${b("Failed to send video:")} ${i(esc(err?.message || String(err)))}`, {
           message_id: waiting.message_id,
           parse_mode: "HTML",
         }).catch(() => {});

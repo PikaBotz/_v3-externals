@@ -1,8 +1,20 @@
-// "for:anya.v3:wa@>=3.0.1"
+// "for:anya.v3:wa@>=3.1.0"
 
-import { cmd, cooldownForSpecificCommands } from "#lib/index.js";
+import { cmd } from "#core/plugins.js";
+import { cooldownForSpecificCommands } from "#core/cooldown.js";
 import { Leveling } from "#core/leveling/index.js";
 import { TowersLogic } from "../../shared/arcade/towers.core.js";
+
+const locks = new Map();
+async function withLock(key, fn) {
+  while (locks.get(key)) await new Promise((r) => setTimeout(r, 50));
+  locks.set(key, true);
+  try {
+    return await fn();
+  } finally {
+    locks.set(key, false);
+  }
+}
 
 export const install = {
   files: [
@@ -20,6 +32,7 @@ export default [
       alias: ["tower"],
       react: "🏢",
       category: "arcade",
+      platform: "WA",
       premium: true,
       desc: "Climb the tower! Pick safe doors to multiply your money, but avoid the bombs.",
     },
@@ -47,10 +60,7 @@ export default [
         };
       }
 
-      while (global.towersWaLock) await new Promise((r) => setTimeout(r, 50));
-      global.towersWaLock = true;
-
-      try {
+      return withLock("towers_wa", async () => {
         const dbData = (await global.db.get({ category: "ARCADE", id: "towers_sessions" })) || { sessions: {} };
         dbData.sessions ||= {};
         const sender = msg.sender;
@@ -114,22 +124,17 @@ export default [
           `*💰 Pending: ${cfg.entry} 💵*\n> Reply with a door number or type *cashout*`;
 
         return { executed: true, metadata: await msg.reply(initialMsg), usePremiumCredit: 1 };
-      } finally {
-        global.towersWaLock = false;
-      }
+      });
     },
   ),
 
-  cmd({ on: "text" }, async (AnyaBotV3, msg) => {
+  cmd({ on: "text", platform: "WA" }, async (AnyaBotV3, msg) => {
     const text = msg.body?.trim();
     const isCashout = /^cashout$/i.test(text);
     const isMove = /^[1-4]$/.test(text);
     if (!isCashout && !isMove) return;
 
-    while (global.towersWaLock) await new Promise((r) => setTimeout(r, 50));
-    global.towersWaLock = true;
-
-    try {
+    return withLock("towers_wa", async () => {
       const dbData = await global.db.get({ category: "ARCADE", id: "towers_sessions" });
       if (!dbData?.sessions?.[msg.sender]) return;
 
@@ -201,8 +206,6 @@ export default [
 
       const updatedMsg = `*🏢 TOWERS [Multiplier: \`${currentMult.toFixed(2)}x\`] 🏢*\n> _Level : ${session.level}_\n\n${boardDisplay}\n\n${TowersLogic.getMap(session.cols)}\n\n*💰 Pending: ${currentPending} 💵*\n> Reply with a door number or type *cashout*`;
       await msg.reply(updatedMsg);
-    } finally {
-      global.towersWaLock = false;
-    }
+    });
   }),
 ];
