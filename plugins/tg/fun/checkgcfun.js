@@ -38,7 +38,7 @@ async function resolveTelegramTargets(msg, args) {
     return { targets: [{ id: msg.sender, name: msg.pushName || msg.sender }] };
   }
 
-  const resolved = await resolveTargets(msg, args);
+  const resolved = await resolveTargets(msg, args, { allowUnresolvedMention: true });
   return { targets: resolved };
 }
 
@@ -69,7 +69,7 @@ export default [
 
         const blocks = targets.map(
           (t) =>
-            `👤 ${mention(t.id, t.name)}\n${code(`Probability : ${randomPercent()}%`)}`,
+            `👤 ${t.id ? mention(t.id, t.name) : b(t.name)}\n${code(`Probability : ${randomPercent()}%`)}`,
         );
 
         const cap = `${b(`${react} « ${name.toUpperCase()} » ${react}`)}\n\n${blocks.join("\n\n")}`;
@@ -103,7 +103,7 @@ export default [
 
       const blocks = targets.map(
         (t) =>
-          `👤 ${mention(t.id, t.name)}\n${code(`Character : ${randomTrait()} (${randomPercent()}%)`)}`,
+          `👤 ${t.id ? mention(t.id, t.name) : b(t.name)}\n${code(`Character : ${randomTrait()} (${randomPercent()}%)`)}`,
       );
 
       const cap = `${b("🎭 « CHARACTER CHECK » 🎭")}\n\n${blocks.join("\n\n")}`;
