@@ -17,18 +17,15 @@
   },
   {
     "id": "checkgcfun",
-    "name": "Group Fun Checks",
+    "name": "Fun & Character Check",
     "owner": "PikaBotz",
-    "type": "pack",
     "category": "fun",
+    "type": "fun",
     "minVersion": "3.1.0",
-    "desc": "40 group fun check commands (percentage checks + character traits).",
+    "desc": "39 group fun check commands (gaycheck, rizzcheck, sigmacheck, etc.) + upgraded charactercheck with 200+ traits.",
     "platforms": {
       "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/fun/checkgcfun.js",
-      "TG": {
-        "url": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/fun/checkgcfun.js",
-        "minVersion": "3.1.0"
-      }
+      "TG": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/fun/checkgcfun.js"
     }
   },
   {
@@ -45,6 +42,58 @@
         "url": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/downloader/tikporn.js",
         "minVersion": "3.1.0"
       }
+    }
+  },
+  {
+    "id": "steam",
+    "name": "Steam Search (USD)",
+    "owner": "PikaBotz",
+    "category": "search",
+    "type": "search",
+    "minVersion": "3.1.0",
+    "desc": "Search Steam Store games with live USD pricing, discounts, platforms, Metacritic & banner cards.",
+    "platforms": {
+      "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/search/steam.js",
+      "TG": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/search/steam.js"
+    }
+  },
+  {
+    "id": "poetry",
+    "name": "Poetry & Poems",
+    "owner": "PikaBotz",
+    "category": "fun",
+    "type": "fun",
+    "minVersion": "3.1.0",
+    "desc": "Fetch random classic poems or search poetry by title or author (PoetryDB + poets.org).",
+    "platforms": {
+      "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/fun/poetry.js",
+      "TG": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/fun/poetry.js"
+    }
+  },
+  {
+    "id": "shayari",
+    "name": "Hindi Shayari & Jokes",
+    "owner": "PikaBotz",
+    "category": "fun",
+    "type": "fun",
+    "minVersion": "3.1.0",
+    "desc": "Hindi Shayari & jokes across 6 moods (love, sad, pyar, dosti, dard, hindi-jokes) with interactive buttons.",
+    "platforms": {
+      "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/fun/shayari.js",
+      "TG": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/fun/shayari.js"
+    }
+  },
+  {
+    "id": "quote",
+    "name": "Quotes (QOTD)",
+    "owner": "PikaBotz",
+    "category": "fun",
+    "type": "fun",
+    "minVersion": "3.1.0",
+    "desc": "Inspiring Quote of the Day powered by FavQs & ZenQuotes with Next Quote button on Telegram.",
+    "platforms": {
+      "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/fun/quote.js",
+      "TG": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/fun/quote.js"
     }
   }
 ]
