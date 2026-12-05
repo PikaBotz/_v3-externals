@@ -114,7 +114,8 @@ export default [
     }
 
     await ctx.answerCbQuery("🖋️ Fetching Shayari...").catch(() => null);
-    const res = await fetchShayari(targetType);
+    const prevText = String(ctx.callbackQuery?.message?.text || "");
+    const res = await fetchShayari(targetType, { excludeText: prevText });
     if (!res.ok) return;
     const card = buildShayariCardView(res);
     if (msgId !== undefined) {
@@ -123,7 +124,8 @@ export default [
           parse_mode: "HTML",
           reply_markup: card.markup,
         })
-        .catch(async () => {
+        .catch(async (err) => {
+          if (/message is not modified/i.test(String(err?.message || err))) return;
           await ctx.telegram
             .sendMessage(chatId, withSummoner(ctx.from, card.text), {
               parse_mode: "HTML",

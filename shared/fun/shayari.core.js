@@ -98,7 +98,7 @@ function parseArticles(html) {
   return list;
 }
 
-export async function fetchShayari(rawType, { fetchImpl = fetch } = {}) {
+export async function fetchShayari(rawType, { fetchImpl = fetch, excludeText = "" } = {}) {
   const type = normalizeShayariType(rawType);
   if (!type) {
     return { ok: false, invalidType: true, error: `Choose a valid category: ${VALID_SHAYARI_TYPES.join(", ")}` };
@@ -126,13 +126,19 @@ export async function fetchShayari(rawType, { fetchImpl = fetch } = {}) {
       }
       const items = parseArticles(targetHtml);
       if (items.length > 0) {
-        const picked = items[Math.floor(Math.random() * items.length)];
+        const prevNorm = String(excludeText || "").toLowerCase();
+        const fresh = prevNorm ? items.filter((it) => !prevNorm.includes(it.lines.toLowerCase())) : items;
+        const pool = fresh.length ? fresh : items;
+        const picked = pool[Math.floor(Math.random() * pool.length)];
         return { ok: true, type, meta, title: picked.title, lines: picked.lines, source: "shayari.net" };
       }
     }
   } catch {}
 
-  const pool = FALLBACK_SHAYARI[type] || FALLBACK_SHAYARI.love;
+  const rawPool = FALLBACK_SHAYARI[type] || FALLBACK_SHAYARI.love;
+  const prevNorm = String(excludeText || "").toLowerCase();
+  const freshPool = prevNorm ? rawPool.filter((it) => !prevNorm.includes(it.lines.toLowerCase())) : rawPool;
+  const pool = freshPool.length ? freshPool : rawPool;
   const picked = pool[Math.floor(Math.random() * pool.length)];
   return { ok: true, type, meta, title: picked.title, lines: picked.lines, source: "builtin" };
 }

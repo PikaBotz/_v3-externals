@@ -55,13 +55,36 @@ export default [
 
   cmd({ on: "callback_query", platform: "TG" }, async (_bot, ctx, { data }) => {
     if (data !== "ext:quote:next") return;
-    const chatId = ctx.callbackQuery?.message?.chat?.id;
+    const cbMsg = ctx.callbackQuery?.message;
+    const chatId = cbMsg?.chat?.id;
+    const msgId = cbMsg?.message_id;
     if (chatId === undefined) return ctx.answerCbQuery().catch(() => null);
     await ctx.answerCbQuery("🗣️ Fetching next quote...").catch(() => null);
 
-    const q = await fetchRandomQuote();
+    const q = await fetchRandomQuote({ excludeBody: cbMsg?.text || "" });
+    const nextHtml = formatQuoteHtml(q);
+
+    if (msgId !== undefined) {
+      await ctx.telegram
+        .editMessageText(chatId, msgId, undefined, nextHtml, {
+          parse_mode: "HTML",
+          reply_markup: QUOTE_MARKUP,
+        })
+        .catch(async (err) => {
+          if (/message is not modified/i.test(String(err?.message || err))) return;
+          await ctx.telegram
+            .sendMessage(chatId, withSummoner(ctx.from, nextHtml), {
+              parse_mode: "HTML",
+              reply_markup: QUOTE_MARKUP,
+              ...cbReplyParams(ctx),
+            })
+            .catch(() => {});
+        });
+      return;
+    }
+
     await ctx.telegram
-      .sendMessage(chatId, withSummoner(ctx.from, formatQuoteHtml(q)), {
+      .sendMessage(chatId, withSummoner(ctx.from, nextHtml), {
         parse_mode: "HTML",
         reply_markup: QUOTE_MARKUP,
         ...cbReplyParams(ctx),
