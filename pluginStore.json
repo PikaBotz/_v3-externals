@@ -95,5 +95,18 @@
       "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/fun/quote.js",
       "TG": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/fun/quote.js"
     }
+  },
+  {
+    "id": "waifu-sfw",
+    "name": "Waifu SFW",
+    "owner": "PikaBotz",
+    "category": "fun",
+    "type": "fun",
+    "minVersion": "3.1.0",
+    "desc": "High-res SFW anime waifu, neko, kitsune, husbando, maid, uniwaifu, shinobu & megumin artwork with multi-API failover.",
+    "platforms": {
+      "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/fun/waifu-sfw.js",
+      "TG": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/fun/waifu-sfw.js"
+    }
   }
 ]
