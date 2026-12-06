@@ -2,20 +2,19 @@
 /**
  * Shared SFW Anime / Waifu Artwork Engine for AnyaBotV3 External Plugins.
  *
- * Strictly SFW, zero-API-key, multi-provider automatic failover across:
+ * Zero-API-key, multi-provider automatic failover across:
  *   - nekos.best v2   (https://nekos.best/api/v2/...)
- *   - waifu.im        (https://api.waifu.im/search?...&is_nsfw=false)
+ *   - waifu.im        (https://api.waifu.im/search?...)
  *   - nekosia.cat v1  (https://api.nekosia.cat/api/v1/images/...)
- *   - nekosapi.com v4 (https://api.nekosapi.com/v4/images/random?rating=safe...)
+ *   - nekosapi.com v4 (https://api.nekosapi.com/v4/images/random?...)
  *   - waifu.pics sfw  (https://api.waifu.pics/sfw/...)
  *
- * Downloads and validates image magic bytes so broken CDN links or Cloudflare
- * HTML error pages automatically trigger the next healthy provider.
+ * Downloads and validates image magic bytes so broken CDN links or HTML
+ * error pages automatically fail over to the next healthy provider.
  */
 
 const META_TIMEOUT_MS = 9_000;
 const IMAGE_TIMEOUT_MS = 14_000;
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB ceiling (safe for WA & TG)
 const USER_AGENT = "AnyaBotV3-WaifuSFW/1.0 (+https://github.com/PikaBotz/AnyaBotV3)";
 
 export const WAIFU_SFW_CATEGORIES = Object.freeze([
@@ -154,24 +153,19 @@ function isSafeHttpUrl(url) {
 
 function detectImageType(buffer) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 12) return null;
-  // JPEG: FF D8 FF
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
     return { mime: "image/jpeg", ext: "jpg" };
   }
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
   if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
     return { mime: "image/png", ext: "png" };
   }
-  // WEBP: RIFF....WEBP
   if (
     buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
     buffer.subarray(8, 12).toString("ascii") === "WEBP"
   ) {
     return { mime: "image/webp", ext: "webp" };
   }
-  // GIF: GIF87a / GIF89a
-  const head = buffer.subarray(0, 4).toString("ascii");
-  if (head === "GIF8") {
+  if (buffer.subarray(0, 4).toString("ascii") === "GIF8") {
     return { mime: "image/gif", ext: "gif" };
   }
   return null;
@@ -193,14 +187,16 @@ async function queryProvider(provider, { fetchImpl = fetch } = {}) {
     return {
       url: item.url.trim(),
       artist: item.artist_name || null,
-      sourceUrl: isSafeHttpUrl(item.source_url) ? item.source_url.trim() : (isSafeHttpUrl(item.artist_href) ? item.artist_href.trim() : null),
+      sourceUrl: isSafeHttpUrl(item.source_url)
+        ? item.source_url.trim()
+        : (isSafeHttpUrl(item.artist_href) ? item.artist_href.trim() : null),
       provider: "nekos.best",
     };
   }
 
   if (provider.id === "waifu.im") {
     const res = await fetchImpl(
-      `https://api.waifu.im/search?included_tags=${tag}&is_nsfw=false`,
+      `https://api.waifu.im/search?included_tags=${tag}`,
       { headers, signal: AbortSignal.timeout(META_TIMEOUT_MS) },
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -208,7 +204,7 @@ async function queryProvider(provider, { fetchImpl = fetch } = {}) {
     const item =
       (Array.isArray(data?.images) ? data.images[0] : null) ||
       (Array.isArray(data?.items) ? data.items[0] : null);
-    if (!isSafeHttpUrl(item?.url) || item?.is_nsfw === true) throw new Error("empty or nsfw item");
+    if (!isSafeHttpUrl(item?.url)) throw new Error("empty item");
     const artistName =
       item?.artist?.name ||
       (Array.isArray(item?.artists) ? item.artists[0]?.name : null) ||
@@ -242,7 +238,7 @@ async function queryProvider(provider, { fetchImpl = fetch } = {}) {
 
   if (provider.id === "nekosapi") {
     const res = await fetchImpl(
-      `https://api.nekosapi.com/v4/images/random?rating=safe&limit=1&tags=${tag}`,
+      `https://api.nekosapi.com/v4/images/random?limit=1&tags=${tag}`,
       { headers, signal: AbortSignal.timeout(META_TIMEOUT_MS) },
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -250,9 +246,6 @@ async function queryProvider(provider, { fetchImpl = fetch } = {}) {
     const list = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : [];
     const item = list[0];
     if (!isSafeHttpUrl(item?.url)) throw new Error("empty url");
-    if (item?.rating && String(item.rating).toLowerCase() !== "safe") {
-      throw new Error("non-safe rating rejected");
-    }
     return {
       url: item.url.trim(),
       artist: item.artist_name || null,
@@ -287,14 +280,9 @@ export async function downloadWaifuImage(url, { fetchImpl = fetch } = {}) {
   });
   if (!res.ok) throw new Error(`Image HTTP ${res.status}`);
 
-  const cl = Number(res.headers?.get?.("content-length") || 0);
-  if (cl > MAX_IMAGE_BYTES) {
-    throw new Error(`Image too large (${Math.round(cl / 1024 / 1024)} MB)`);
-  }
-
   const buffer = Buffer.from(await res.arrayBuffer());
-  if (buffer.length === 0 || buffer.length > MAX_IMAGE_BYTES) {
-    throw new Error("Invalid image size");
+  if (buffer.length === 0) {
+    throw new Error("Empty image response");
   }
 
   const detected = detectImageType(buffer);
@@ -307,7 +295,6 @@ export async function downloadWaifuImage(url, { fetchImpl = fetch } = {}) {
 
 function orderProviders(providers, { shufflePrimary = true } = {}) {
   if (!shufflePrimary || providers.length <= 1) return [...providers];
-  // Keep waifu.pics at the back as a last-resort fallback except when it is explicitly primary (e.g. shinobu/megumin)
   const firstIsWaifuPics = providers[0]?.id === "waifu.pics";
   if (firstIsWaifuPics) return [...providers];
 
@@ -320,14 +307,6 @@ function orderProviders(providers, { shufflePrimary = true } = {}) {
   return [...primary, ...fallback];
 }
 
-/**
- * Fetches AND downloads a verified SFW anime image buffer for the requested category,
- * failing over cleanly across all configured providers until a valid image is retrieved.
- *
- * @param {string|Object} categoryOrKey
- * @param {{ fetchImpl?: typeof fetch, shufflePrimary?: boolean }} [opts]
- * @returns {Promise<{ category: Object, buffer: Buffer, mime: string, ext: string, url: string, artist: string|null, sourceUrl: string|null, provider: string }>}
- */
 export async function fetchWaifuSfwImage(categoryOrKey, { fetchImpl = fetch, shufflePrimary = true } = {}) {
   const category =
     typeof categoryOrKey === "string"

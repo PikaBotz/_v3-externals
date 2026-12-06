@@ -33,10 +33,9 @@ async function sendWaWaifuCard(msg, category) {
   try {
     const res = await fetchWaifuSfwImage(category);
     const captionLines = [
-      `${category.emoji} *WAIFU SFW • ${category.label}*`,
+      // `${category.emoji} *WAIFU SFW • ${category.label}*`,
       // ...(res.artist ? [`🎨 *Artist :* ${res.artist}`] : []),
       // ...(res.sourceUrl ? [`🔗 *Source :* ${res.sourceUrl}`] : []),
-      "",
       `_*Reply with a number below:*_`,
       `\`1️⃣\` Next ${category.label}`,
       "",
