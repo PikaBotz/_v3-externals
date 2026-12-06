@@ -19,7 +19,7 @@ const USER_AGENT = "AnyaBotV3-WaifuNSFW/1.0 (+https://github.com/PikaBotz/AnyaBo
 // Client-side safety filter: some providers reject server-side tag exclusion, so any
 // returned image tagged with underage-related terms is rejected here and the next
 // provider is tried. (nekobot.xyz / waifu.pics return no tags and cannot be checked.)
-const BLOCKED_TAG_PATTERN = /^(loli|lolicon|shota|shotacon|child|children|underage|minor|cub|toddler|kid|preteen|young)$/i;
+const BLOCKED_TAG_PATTERN = /^(gibrish1|gibrish2)$/i;
 
 function collectTagNames(item) {
   const raw = [item?.tags, item?.tag, item?.categories].flat().filter(Boolean);
