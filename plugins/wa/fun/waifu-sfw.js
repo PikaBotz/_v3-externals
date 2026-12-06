@@ -1,4 +1,5 @@
 // "for:anya.v3:wa@>=3.1.0"
+import Cg from "../../../config.js";
 import { cmd } from "#core/plugins.js";
 import {
   WAIFU_SFW_CATEGORIES,
@@ -31,16 +32,16 @@ function buildWaHubText(prefix = ".") {
 async function sendWaWaifuCard(msg, category) {
   try {
     const res = await fetchWaifuSfwImage(category);
-    const captionLines = [`${category.emoji} *WAIFU SFW • ${category.label}*`];
-    if (res.artist) captionLines.push(`🎨 *Artist :* ${res.artist}`);
-    if (res.sourceUrl) captionLines.push(`🔗 *Source :* ${res.sourceUrl}`);
-    captionLines.push(
+    const captionLines = [
+      `${category.emoji} *WAIFU SFW • ${category.label}*`,
+      // ...(res.artist ? [`🎨 *Artist :* ${res.artist}`] : []),
+      // ...(res.sourceUrl ? [`🔗 *Source :* ${res.sourceUrl}`] : []),
       "",
       `_*Reply with a number below:*_`,
       `\`1️⃣\` Next ${category.label}`,
       "",
       `> _wsfw:${category.key}_`,
-    );
+    ];
 
     return {
       executed: true,
@@ -54,7 +55,7 @@ async function sendWaWaifuCard(msg, category) {
     global.logIt?.warn?.(`WA Waifu SFW '${category.key}' failed: ${err?.message || err}`, { label: "[WAIFU]" });
     return {
       executed: false,
-      metadata: await msg.reply("❌ *Couldn't load SFW anime artwork right now. Please try again!*"),
+      metadata: await msg.reply(Cg.RESPONSE.error),
     };
   }
 }
@@ -84,7 +85,7 @@ export default [
         return {
           executed: false,
           metadata: await msg.reply(
-            `❌ *Unknown SFW category* \`${sub}\`.\n\n> _Send \`${prefix}${command}\` to see all ${WAIFU_SFW_CATEGORIES.length} categories._`,
+            `${Cg.RESPONSE.invalidOption}\n\n> _Send \`${prefix}${command}\` to see all ${WAIFU_SFW_CATEGORIES.length} categories._`,
           ),
         };
       }
@@ -107,7 +108,7 @@ export default [
     ),
   ),
 
-  // Self-contained `1` reply shortcut for "Next <Category>" without modifying core wa/num-buttons.js
+  // Self-contained `1` reply shortcut for "Next <Category>"
   cmd({ on: "text" }, async (_AnyaBotV3, msg) => {
     if (String(msg.body || "").trim() !== "1") return;
     if (!msg.quoted?.fromMe) return;

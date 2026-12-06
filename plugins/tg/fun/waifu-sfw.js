@@ -1,11 +1,12 @@
 // "for:anya.v3:tg@>=3.1.0"
+import Cg from "../../../config.js";
 import { cmd } from "#core/plugins.js";
 import {
   b,
   code,
   esc,
   i,
-  link,
+  // link,
   quote,
   withSummoner,
   cbReplyParams,
@@ -40,15 +41,13 @@ function buildTgHubHtml(prefix = "/") {
   );
 }
 
-function buildTgCaptionAndMarkup(category, res) {
+function buildTgCaptionAndMarkup(category, _res) {
   const lines = [`${category.emoji} ${b(`WAIFU SFW • ${category.label}`)}`];
-  if (res.artist) lines.push(`🎨 ${b("Artist :")} ${esc(res.artist)}`);
-  if (res.sourceUrl) lines.push(`🔗 ${b("Source :")} ${link("Original Artwork", res.sourceUrl)}`);
+  // if (_res?.artist) lines.push(`🎨 ${b("Artist :")} ${esc(_res.artist)}`);
+  // if (_res?.sourceUrl) lines.push(`🔗 ${b("Source :")} ${link("Original Artwork", _res.sourceUrl)}`);
 
   const row = [{ text: `🔄 Next ${category.label}`, callback_data: `wsfw:next:${category.key}` }];
-  if (res.sourceUrl) {
-    row.push({ text: "🔗 Source", url: res.sourceUrl });
-  }
+  // if (_res?.sourceUrl) row.push({ text: "🔗 Source", url: _res.sourceUrl });
 
   return {
     caption: lines.join("\n"),
@@ -74,7 +73,6 @@ async function sendTgWaifuCommand(msg, category) {
         }),
       };
     } catch {
-      // Fallback to document if Telegram rejects ultra-tall artwork dimensions for sendPhoto
       return {
         executed: true,
         metadata: await msg.reply({
@@ -90,7 +88,7 @@ async function sendTgWaifuCommand(msg, category) {
     global.logIt?.warn?.(`TG Waifu SFW '${category.key}' failed: ${err?.message || err}`, { label: "[WAIFU]" });
     return {
       executed: false,
-      metadata: await msg.html(`❌ ${b("Couldn't load SFW anime artwork right now. Please try again!")}`),
+      metadata: await msg.html(esc(Cg.RESPONSE.error)),
     };
   }
 }
@@ -132,7 +130,7 @@ export default [
         return {
           executed: false,
           metadata: await msg.html(
-            `❌ ${b("Unknown SFW category")} ${code(sub)}.\n\n${quote(`Send ${prefix}${command} to see all ${WAIFU_SFW_CATEGORIES.length} categories.`)}`,
+            `${esc(Cg.RESPONSE.invalidOption)}\n\n${quote(`Send ${prefix}${command} to see all ${WAIFU_SFW_CATEGORIES.length} categories.`)}`,
           ),
         };
       }
@@ -186,7 +184,7 @@ export default [
       }
     } catch {
       await ctx.telegram
-        .sendMessage(chatId, withSummoner(ctx.from, `❌ ${b("Couldn't load SFW anime artwork right now. Try again!")}`), {
+        .sendMessage(chatId, withSummoner(ctx.from, esc(Cg.RESPONSE.error)), {
           parse_mode: "HTML",
           ...cbReplyParams(ctx),
         })
