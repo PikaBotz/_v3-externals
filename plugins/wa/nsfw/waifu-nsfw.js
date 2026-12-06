@@ -60,10 +60,9 @@ async function sendWaNsfwCard(msg, category, groupDoc, prefix = ".") {
   try {
     const res = await fetchWaifuNsfwImage(category, { allowGif: false });
     const captionLines = [
-      `${category.emoji} *WAIFU NSFW • ${category.label}*`,
+      // `${category.emoji} *WAIFU NSFW • ${category.label}*`,
       // ...(res.artist ? [`🎨 *Artist :* ${res.artist}`] : []),
       // ...(res.sourceUrl ? [`🔗 *Source :* ${res.sourceUrl}`] : []),
-      "",
       `_*Reply with a number below:*_`,
       `\`1️⃣\` Next ${category.label}`,
       "",

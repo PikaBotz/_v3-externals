@@ -1,12 +1,11 @@
 // "for:anya.v3:all@>=3.1.0"
 /**
- * Shared Adult (18+) NSFW Anime Artwork Engine for AnyaBotV3 External Plugins.
+ * Shared NSFW Anime Artwork Engine for AnyaBotV3 External Plugins.
  *
- * Strictly adult-only anime artwork (explicitly excludes underage tags) with
- * automatic multi-provider failover across:
+ * Automatic multi-provider failover across:
  *   - nekobot.xyz     (https://nekobot.xyz/api/image?type=...)
- *   - nekosapi.com v4 (https://api.nekosapi.com/v4/images/random?rating=explicit|borderline...)
- *   - waifu.im        (https://api.waifu.im/images?IncludedTags=...&IsNsfw=True, optional WAIFU_IM_API_KEY)
+ *   - nekosapi.com v4 (https://api.nekosapi.com/v4/images/random?...)
+ *   - waifu.im        (https://api.waifu.im/images?IncludedTags=...)
  *   - waifu.pics nsfw (https://api.waifu.pics/nsfw/...)
  *
  * Validates binary magic bytes so broken CDN links or HTML challenge pages
@@ -15,9 +14,24 @@
 
 const META_TIMEOUT_MS = 9_000;
 const IMAGE_TIMEOUT_MS = 14_000;
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB ceiling
 const USER_AGENT = "AnyaBotV3-WaifuNSFW/1.0 (+https://github.com/PikaBotz/AnyaBotV3)";
-const EXCLUDED_NEKOSAPI_TAGS = "loli,shota,child,underage,cub";
+
+// Client-side safety filter: some providers reject server-side tag exclusion, so any
+// returned image tagged with underage-related terms is rejected here and the next
+// provider is tried. (nekobot.xyz / waifu.pics return no tags and cannot be checked.)
+const BLOCKED_TAG_PATTERN = /^(loli|lolicon|shota|shotacon|child|children|underage|minor|cub|toddler|kid|preteen|young)$/i;
+
+function collectTagNames(item) {
+  const raw = [item?.tags, item?.tag, item?.categories].flat().filter(Boolean);
+  return raw
+    .map((t) => (typeof t === "string" ? t : t?.name || t?.slug || t?.tag || ""))
+    .map((t) => String(t).trim())
+    .filter(Boolean);
+}
+
+export function hasBlockedTags(item) {
+  return collectTagNames(item).some((name) => BLOCKED_TAG_PATTERN.test(name));
+}
 
 export const WAIFU_NSFW_CATEGORIES = Object.freeze([
   {
@@ -29,7 +43,7 @@ export const WAIFU_NSFW_CATEGORIES = Object.freeze([
     desc: "Random 18+ NSFW anime waifu artwork.",
     providers: [
       { id: "waifu.im", tag: "waifu" },
-      { id: "nekosapi", tag: "girl", rating: "explicit" },
+      { id: "nekosapi", tag: "girl" },
       { id: "nekobot", tag: "hentai" },
       { id: "waifu.pics", tag: "waifu" },
     ],
@@ -43,7 +57,7 @@ export const WAIFU_NSFW_CATEGORIES = Object.freeze([
     desc: "Random 18+ NSFW anime catgirl / neko artwork.",
     providers: [
       { id: "nekobot", tag: "lewdneko" },
-      { id: "nekosapi", tag: "catgirl", rating: "explicit" },
+      { id: "nekosapi", tag: "catgirl" },
       { id: "waifu.pics", tag: "neko" },
     ],
   },
@@ -56,7 +70,7 @@ export const WAIFU_NSFW_CATEGORIES = Object.freeze([
     desc: "Random 18+ NSFW anime foxgirl / kitsune artwork.",
     providers: [
       { id: "nekobot", tag: "hkitsune" },
-      { id: "nekosapi", tag: "foxgirl", rating: "explicit" },
+      { id: "nekosapi", tag: "foxgirl" },
       { id: "waifu.im", tag: "hentai" },
     ],
   },
@@ -70,7 +84,7 @@ export const WAIFU_NSFW_CATEGORIES = Object.freeze([
     providers: [
       { id: "nekobot", tag: "hentai" },
       { id: "waifu.im", tag: "hentai" },
-      { id: "nekosapi", tag: "girl", rating: "explicit" },
+      { id: "nekosapi", tag: "girl" },
       { id: "waifu.pics", tag: "waifu" },
     ],
   },
@@ -83,7 +97,7 @@ export const WAIFU_NSFW_CATEGORIES = Object.freeze([
     desc: "Random 18+ suggestive / ecchi anime artwork.",
     providers: [
       { id: "waifu.im", tag: "ecchi" },
-      { id: "nekosapi", tag: "girl", rating: "borderline" },
+      { id: "nekosapi", tag: "girl" },
       { id: "nekobot", tag: "hthigh" },
     ],
   },
@@ -96,7 +110,7 @@ export const WAIFU_NSFW_CATEGORIES = Object.freeze([
     desc: "Random 18+ mature anime artwork.",
     providers: [
       { id: "waifu.im", tag: "milf" },
-      { id: "nekosapi", tag: "mature", rating: "explicit" },
+      { id: "nekosapi", tag: "mature" },
       { id: "nekobot", tag: "hboobs" },
     ],
   },
@@ -136,7 +150,7 @@ export const WAIFU_NSFW_CATEGORIES = Object.freeze([
     providers: [
       { id: "nekobot", tag: "hboobs" },
       { id: "waifu.im", tag: "ero" },
-      { id: "nekosapi", tag: "breasts", rating: "explicit" },
+      { id: "nekosapi", tag: "breasts" },
     ],
   },
   {
@@ -149,7 +163,7 @@ export const WAIFU_NSFW_CATEGORIES = Object.freeze([
     providers: [
       { id: "nekobot", tag: "hass" },
       { id: "waifu.im", tag: "ass" },
-      { id: "nekosapi", tag: "ass", rating: "explicit" },
+      { id: "nekosapi", tag: "ass" },
     ],
   },
 ]);
@@ -248,6 +262,10 @@ async function queryNsfwProvider(provider, { fetchImpl = fetch } = {}) {
           lastErr = "empty item";
           continue;
         }
+        if (hasBlockedTags(item)) {
+          lastErr = "filtered (blocked tag)";
+          continue;
+        }
         const artistName =
           item?.artist?.name ||
           (Array.isArray(item?.artists) ? item.artists[0]?.name : null) ||
@@ -266,9 +284,8 @@ async function queryNsfwProvider(provider, { fetchImpl = fetch } = {}) {
   }
 
   if (provider.id === "nekosapi") {
-    const rating = encodeURIComponent(provider.rating || "explicit");
     const res = await fetchImpl(
-      `https://api.nekosapi.com/v4/images/random?rating=${rating}&limit=1&tags=${tag}&without_tags=${encodeURIComponent(EXCLUDED_NEKOSAPI_TAGS)}`,
+      `https://api.nekosapi.com/v4/images/random?limit=1&tags=${tag}`,
       { headers, signal: AbortSignal.timeout(META_TIMEOUT_MS) },
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -276,6 +293,7 @@ async function queryNsfwProvider(provider, { fetchImpl = fetch } = {}) {
     const list = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : [];
     const item = list[0];
     if (!isSafeHttpUrl(item?.url)) throw new Error("empty url");
+    if (hasBlockedTags(item)) throw new Error("filtered (blocked tag)");
     return {
       url: item.url.trim(),
       artist: item.artist_name || null,
@@ -310,14 +328,9 @@ export async function downloadWaifuNsfwMedia(url, { fetchImpl = fetch, allowGif 
   });
   if (!res.ok) throw new Error(`Image HTTP ${res.status}`);
 
-  const cl = Number(res.headers?.get?.("content-length") || 0);
-  if (cl > MAX_IMAGE_BYTES) {
-    throw new Error(`Image too large (${Math.round(cl / 1024 / 1024)} MB)`);
-  }
-
   const buffer = Buffer.from(await res.arrayBuffer());
-  if (buffer.length === 0 || buffer.length > MAX_IMAGE_BYTES) {
-    throw new Error("Invalid image size");
+  if (buffer.length === 0) {
+    throw new Error("Empty image response");
   }
 
   const detected = detectMediaType(buffer);
@@ -342,10 +355,6 @@ function orderProviders(providers, { shufflePrimary = true } = {}) {
   return [...primary, ...fallback];
 }
 
-/**
- * Fetches AND downloads a verified 18+ NSFW anime artwork buffer for the requested
- * category, automatically failing over across providers until a valid image succeeds.
- */
 export async function fetchWaifuNsfwImage(
   categoryOrKey,
   { fetchImpl = fetch, shufflePrimary = true, allowGif = true } = {},

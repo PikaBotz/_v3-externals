@@ -8,6 +8,7 @@ import {
   i,
   // link,
   quote,
+  summonedBy,
   withSummoner,
   cbReplyParams,
 } from "#tg/utils.js";
@@ -42,9 +43,11 @@ function buildTgNsfwHubHtml(prefix = "/") {
 }
 
 function buildTgNsfwCaptionAndMarkup(category, _res) {
-  const lines = [`${category.emoji} ${b(`WAIFU NSFW • ${category.label}`)}`];
-  // if (_res?.artist) lines.push(`🎨 ${b("Artist :")} ${esc(_res.artist)}`);
-  // if (_res?.sourceUrl) lines.push(`🔗 ${b("Source :")} ${link("Original Artwork", _res.sourceUrl)}`);
+  const lines = [
+    // `${category.emoji} ${b(`WAIFU NSFW • ${category.label}`)}`,
+    // ...(_res?.artist ? [`🎨 ${b("Artist :")} ${esc(_res.artist)}`] : []),
+    // ...(_res?.sourceUrl ? [`🔗 ${b("Source :")} ${link("Original Artwork", _res.sourceUrl)}`] : []),
+  ];
 
   const row = [{ text: `🔄 Next ${category.label}`, callback_data: `wnsfw:next:${category.key}` }];
   // if (_res?.sourceUrl) row.push({ text: "🔗 Source", url: _res.sourceUrl });
@@ -87,47 +90,28 @@ async function sendTgNsfwCommand(msg, category, groupDoc, prefix = "/") {
     const res = await fetchWaifuNsfwImage(category, { allowGif: true });
     const { caption, reply_markup } = buildTgNsfwCaptionAndMarkup(category, res);
     const filename = `${category.key}.${res.ext || "jpg"}`;
+    const basePayload = {
+      filename,
+      ...(caption ? { caption, parse_mode: "HTML" } : {}),
+      reply_markup,
+    };
 
     if (res.isGif) {
       return {
         executed: true,
-        metadata: await msg.reply(
-          {
-            animation: res.buffer,
-            filename,
-            caption,
-            parse_mode: "HTML",
-            reply_markup,
-          },
-          { has_spoiler: true },
-        ),
+        metadata: await msg.reply({ animation: res.buffer, ...basePayload }, { has_spoiler: true }),
       };
     }
 
     try {
       return {
         executed: true,
-        metadata: await msg.reply(
-          {
-            photo: res.buffer,
-            filename,
-            caption,
-            parse_mode: "HTML",
-            reply_markup,
-          },
-          { has_spoiler: true },
-        ),
+        metadata: await msg.reply({ photo: res.buffer, ...basePayload }, { has_spoiler: true }),
       };
     } catch {
       return {
         executed: true,
-        metadata: await msg.reply({
-          document: res.buffer,
-          filename,
-          caption,
-          parse_mode: "HTML",
-          reply_markup,
-        }),
+        metadata: await msg.reply({ document: res.buffer, ...basePayload }),
       };
     }
   } catch (err) {
@@ -221,11 +205,10 @@ export default [
     try {
       const res = await fetchWaifuNsfwImage(category, { allowGif: true });
       const { caption, reply_markup } = buildTgNsfwCaptionAndMarkup(category, res);
-      const html = withSummoner(ctx.from, caption);
+      const html = caption ? withSummoner(ctx.from, caption) : summonedBy(ctx.from);
       const filename = `${category.key}.${res.ext || "jpg"}`;
       const extra = {
-        caption: html,
-        parse_mode: "HTML",
+        ...(html ? { caption: html, parse_mode: "HTML" } : {}),
         reply_markup,
         has_spoiler: true,
         ...cbReplyParams(ctx),
