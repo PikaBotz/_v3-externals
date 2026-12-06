@@ -16,11 +16,6 @@ const META_TIMEOUT_MS = 9_000;
 const IMAGE_TIMEOUT_MS = 14_000;
 const USER_AGENT = "AnyaBotV3-WaifuNSFW/1.0 (+https://github.com/PikaBotz/AnyaBotV3)";
 
-// Client-side safety filter: some providers reject server-side tag exclusion, so any
-// returned image tagged with underage-related terms is rejected here and the next
-// provider is tried. (nekobot.xyz / waifu.pics return no tags and cannot be checked.)
-const BLOCKED_TAG_PATTERN = /^(gibrish1|gibrish2)$/i;
-
 function collectTagNames(item) {
   const raw = [item?.tags, item?.tag, item?.categories].flat().filter(Boolean);
   return raw
@@ -29,9 +24,6 @@ function collectTagNames(item) {
     .filter(Boolean);
 }
 
-export function hasBlockedTags(item) {
-  return collectTagNames(item).some((name) => BLOCKED_TAG_PATTERN.test(name));
-}
 
 export const WAIFU_NSFW_CATEGORIES = Object.freeze([
   {
@@ -262,10 +254,7 @@ async function queryNsfwProvider(provider, { fetchImpl = fetch } = {}) {
           lastErr = "empty item";
           continue;
         }
-        if (hasBlockedTags(item)) {
-          lastErr = "filtered (blocked tag)";
-          continue;
-        }
+        
         const artistName =
           item?.artist?.name ||
           (Array.isArray(item?.artists) ? item.artists[0]?.name : null) ||
@@ -293,7 +282,6 @@ async function queryNsfwProvider(provider, { fetchImpl = fetch } = {}) {
     const list = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : [];
     const item = list[0];
     if (!isSafeHttpUrl(item?.url)) throw new Error("empty url");
-    if (hasBlockedTags(item)) throw new Error("filtered (blocked tag)");
     return {
       url: item.url.trim(),
       artist: item.artist_name || null,
