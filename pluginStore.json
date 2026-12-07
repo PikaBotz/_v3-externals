@@ -32,16 +32,12 @@
     "id": "tikporn",
     "name": "TikPorn",
     "owner": "PikaBotz",
-    "type": "command",
-    "category": "nsfw",
+    "type": "nsfw",
     "minVersion": "3.1.0",
-    "desc": "Wide range of TikTok-style short NSFW videos.",
+    "desc": "18+ short-form MP4 video fetcher from Tik.Porn (Browserless + __NEXT_DATA__ pool) with search, #tag, --action, --hd, inbuilt /nsfw gate & Telegram spoiler blur.",
     "platforms": {
       "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/downloader/tikporn.js",
-      "TG": {
-        "url": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/downloader/tikporn.js",
-        "minVersion": "3.1.0"
-      }
+      "TG": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/downloader/tikporn.js"
     }
   },
   {
