@@ -100,7 +100,6 @@
     "id": "waifu-sfw",
     "name": "Waifu SFW",
     "owner": "PikaBotz",
-    "category": "fun",
     "type": "fun",
     "minVersion": "3.1.0",
     "desc": "High-res SFW anime waifu, neko, kitsune, husbando, maid, uniwaifu, shinobu & megumin artwork with multi-API failover.",
@@ -115,7 +114,7 @@
     "owner": "PikaBotz",
     "type": "nsfw",
     "minVersion": "3.1.0",
-    "desc": "18+ NSFW anime artwork across 10 categories with multi-API failover, Telegram spoiler blur & inbuilt /nsfw group gate.",
+    "desc": "18+ NSFW anime artwork & animated GIFs across 10 categories with multi-API failover, WebP/GIF WhatsApp conversion, Telegram spoiler blur & inbuilt /nsfw gate.",
     "platforms": {
       "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/nsfw/waifu-nsfw.js",
       "TG": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/nsfw/waifu-nsfw.js"

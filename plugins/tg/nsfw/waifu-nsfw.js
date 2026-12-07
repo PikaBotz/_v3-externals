@@ -2,11 +2,7 @@
 import Cg from "../../../config.js";
 import { cmd } from "#core/plugins.js";
 import {
-  b,
-  code,
   esc,
-  i,
-  // link,
   quote,
   summonedBy,
   withSummoner,
@@ -27,31 +23,14 @@ export const install = {
   ],
 };
 
-function buildTgNsfwHubHtml(prefix = "/") {
-  const lines = WAIFU_NSFW_CATEGORIES.map((cat) => {
-    const aliasText = cat.aliases.length
-      ? ` ${i(`(${cat.aliases.map((a) => prefix + a).join(", ")})`)}`
-      : "";
-    return `• ${cat.emoji} ${code(`${prefix}${cat.cmdName}`)}${aliasText} — ${esc(cat.label)}`;
-  });
-
-  return (
-    `🔞 ${b(`WAIFU NSFW GALLERY (${WAIFU_NSFW_CATEGORIES.length})`) }\n\n` +
-    lines.join("\n") +
-    `\n\n${quote(`Groups require an admin to run ${prefix}nsfw on first (works directly in Private DMs). All images are spoiler-blurred.`)}`
-  );
-}
-
 function buildTgNsfwCaptionAndMarkup(category, _res) {
   const lines = [
-    // `${category.emoji} ${b(`WAIFU NSFW • ${category.label}`)}`,
-    // ...(_res?.artist ? [`🎨 ${b("Artist :")} ${esc(_res.artist)}`] : []),
-    // ...(_res?.sourceUrl ? [`🔗 ${b("Source :")} ${link("Original Artwork", _res.sourceUrl)}`] : []),
+    // `${category.emoji} WAIFU NSFW • ${category.label}`,
+    // ...(_res?.artist ? [`🎨 Artist : ${_res.artist}`] : []),
+    // ...(_res?.sourceUrl ? [`🔗 Source : ${_res.sourceUrl}`] : []),
   ];
 
   const row = [{ text: `🔄 Next ${category.label}`, callback_data: `wnsfw:next:${category.key}` }];
-  // if (_res?.sourceUrl) row.push({ text: "🔗 Source", url: _res.sourceUrl });
-
   return {
     caption: lines.join("\n"),
     reply_markup: { inline_keyboard: [row] },
@@ -124,51 +103,6 @@ async function sendTgNsfwCommand(msg, category, groupDoc, prefix = "/") {
 }
 
 export default [
-  cmd(
-    {
-      name: "nsfwpic",
-      alias: ["nsfwpics", "waifunsfw"],
-      react: "🔞",
-      category: "nsfw",
-      platform: "TG",
-      usage: "[category]",
-      desc: "Browse or fetch 18+ NSFW anime artwork across 10 categories (spoiler-blurred).",
-      exp: 35,
-    },
-    async (_bot, msg, { args, group, prefix, command }) => {
-      const sub = String(args[0] || "").trim().toLowerCase();
-      if (!sub) {
-        const quickRows = [];
-        for (let idx = 0; idx < WAIFU_NSFW_CATEGORIES.length; idx += 2) {
-          const pair = WAIFU_NSFW_CATEGORIES.slice(idx, idx + 2).map((c) => ({
-            text: `${c.emoji} ${c.label}`,
-            callback_data: `wnsfw:next:${c.key}`,
-          }));
-          quickRows.push(pair);
-        }
-        return {
-          executed: true,
-          metadata: await msg.reply(buildTgNsfwHubHtml(prefix), {
-            parse_mode: "HTML",
-            reply_markup: { inline_keyboard: quickRows },
-          }),
-        };
-      }
-
-      const category = resolveWaifuNsfwCategory(sub);
-      if (!category) {
-        return {
-          executed: false,
-          metadata: await msg.html(
-            `${esc(Cg.RESPONSE.invalidOption)}\n\n${quote(`Send ${prefix}${command} to see all ${WAIFU_NSFW_CATEGORIES.length} categories.`)}`,
-          ),
-        };
-      }
-
-      return sendTgNsfwCommand(msg, category, group, prefix);
-    },
-  ),
-
   ...WAIFU_NSFW_CATEGORIES.map((category) =>
     cmd(
       {
