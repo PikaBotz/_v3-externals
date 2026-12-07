@@ -100,7 +100,6 @@
     "id": "waifu-sfw",
     "name": "Waifu SFW",
     "owner": "PikaBotz",
-    "category": "fun",
     "type": "fun",
     "minVersion": "3.1.0",
     "desc": "High-res SFW anime waifu, neko, kitsune, husbando, maid, uniwaifu, shinobu & megumin artwork with multi-API failover.",
@@ -113,7 +112,6 @@
     "id": "waifu-nsfw",
     "name": "Waifu NSFW",
     "owner": "PikaBotz",
-    "category": "nsfw",
     "type": "nsfw",
     "minVersion": "3.1.0",
     "desc": "18+ NSFW anime artwork across 10 categories with multi-API failover, Telegram spoiler blur & inbuilt /nsfw group gate.",
@@ -127,7 +125,6 @@
     "name": "Rule34",
     "owner": "PikaBotz",
     "type": "nsfw",
-    "category": "nsfw",
     "minVersion": "3.1.0",
     "desc": "18+ Rule34.xxx artwork & video fetcher by tag with inbuilt /nsfw group gate and Telegram spoiler blur.",
     "platforms": {

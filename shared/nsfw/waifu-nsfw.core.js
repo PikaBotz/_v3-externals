@@ -16,15 +16,6 @@ const META_TIMEOUT_MS = 9_000;
 const IMAGE_TIMEOUT_MS = 14_000;
 const USER_AGENT = "AnyaBotV3-WaifuNSFW/1.0 (+https://github.com/PikaBotz/AnyaBotV3)";
 
-function collectTagNames(item) {
-  const raw = [item?.tags, item?.tag, item?.categories].flat().filter(Boolean);
-  return raw
-    .map((t) => (typeof t === "string" ? t : t?.name || t?.slug || t?.tag || ""))
-    .map((t) => String(t).trim())
-    .filter(Boolean);
-}
-
-
 export const WAIFU_NSFW_CATEGORIES = Object.freeze([
   {
     key: "hwaifu",
@@ -254,7 +245,6 @@ async function queryNsfwProvider(provider, { fetchImpl = fetch } = {}) {
           lastErr = "empty item";
           continue;
         }
-        
         const artistName =
           item?.artist?.name ||
           (Array.isArray(item?.artists) ? item.artists[0]?.name : null) ||
