@@ -10,7 +10,6 @@ const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 const EXPIRY_SAFETY_MARGIN_MS = 5 * 60_000;
-const DOWNLOAD_TIMEOUT_MS = 35_000;
 
 // In-memory video pools keyed by feed target (e.g. "home", "q:solo")
 const feedPools = new Map();
@@ -284,17 +283,6 @@ async function fetchBatchFromBrowserless(startUrl, minNeeded, timeoutMs) {
 /**
  * Scrapes direct Tik.Porn H.264 MP4 URLs and file sizes via Browserless + Next.js __NEXT_DATA__.
  * Uses an in-memory expiring pool so repeated random calls avoid extra Browserless API calls.
- *
- * @param {Object} [options]
- * @param {number|string} [options.page="random"] - "random" or 1-based offset into the feed.
- * @param {number} [options.limit=1] - Number of videos to return.
- * @param {"sd"|"hd"} [options.quality="sd"] - "sd" (~1000kbps mp4, bot-friendly) or "hd" (~1800kbps downloadLink).
- * @param {string} [options.query] - Optional search keyword (e.g. "amateur").
- * @param {string} [options.tag] - Optional tag slug (e.g. "redhead").
- * @param {string} [options.action] - Optional action slug (e.g. "spooning").
- * @param {boolean} [options.useCache=true] - Reuse unexpired clips from the last batch.
- * @param {number} [options.timeoutMs=45000] - Hard timeout in milliseconds.
- * @returns {Promise<Array<{size: string, url: string, hdUrl: string, id: number|null, title: string|null, duration: number, poster: string|null, creator: string|null, pageUrl: string|null}>>}
  */
 export async function getTikPornVideos(options = {}) {
   const {
@@ -361,140 +349,6 @@ export async function getTikPornVideos(options = {}) {
     });
     return [];
   }
-}
-
-/**
- * Downloads a Tik.Porn MP4 clip into a Buffer with the required Referer/Origin headers
- * so WhatsApp (Baileys) and Telegram uploads never fail with HTTP 403 or CDN blocks.
- */
-export async function downloadTikPornVideo(url, { referer = `${BASE_URL}/`, timeoutMs = DOWNLOAD_TIMEOUT_MS } = {}) {
-  const res = await fetch(url, {
-    headers: {
-      "User-Agent": USER_AGENT,
-      Referer: referer,
-      Origin: BASE_URL,
-      Accept: "video/mp4,video/*;q=0.9,*/*;q=0.8",
-    },
-    redirect: "follow",
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (!res.ok) {
-    throw new Error(`TikPorn CDN HTTP ${res.status}`);
-  }
-  const buffer = Buffer.from(await res.arrayBuffer());
-  if (buffer.length < 1024) {
-    throw new Error("TikPorn CDN returned an empty or invalid video");
-  }
-  const ftyp = buffer.subarray(4, 8).toString("ascii");
-  if (ftyp !== "ftyp" && !/video\//i.test(String(res.headers.get("content-type") || ""))) {
-    throw new Error("TikPorn CDN response is not a valid MP4 video");
-  }
-  return buffer;
-}
-
-/**
- * Parses CLI arguments into structured `getTikPornVideos()` options.
- * Supports:
- *   `/tikporn`                     -> random home clip (SD)
- *   `/tikporn --hd`                -> random home clip (HD)
- *   `/tikporn amateur`             -> search query
- *   `/tikporn #redhead` / `--tag`  -> tag feed
- *   `/tikporn --action spooning`   -> action feed
- */
-export function parseTikPornArgs(args = []) {
-  const tokens = Array.isArray(args) ? args.map((a) => String(a || "").trim()).filter(Boolean) : [];
-  let quality = "sd";
-  let tag = null;
-  let action = null;
-  const queryParts = [];
-
-  for (let i = 0; i < tokens.length; i++) {
-    const tok = tokens[i];
-    const lower = tok.toLowerCase();
-    if (lower === "--hd" || lower === "-hd") {
-      quality = "hd";
-      continue;
-    }
-    if (lower === "--sd" || lower === "-sd") {
-      quality = "sd";
-      continue;
-    }
-    if ((lower === "--tag" || lower === "-t") && tokens[i + 1]) {
-      tag = tokens[++i].replace(/^#/, "");
-      continue;
-    }
-    if ((lower === "--action" || lower === "-a") && tokens[i + 1]) {
-      action = tokens[++i];
-      continue;
-    }
-    if (tok.startsWith("#") && tok.length > 1 && !tag) {
-      tag = tok.slice(1);
-      continue;
-    }
-    queryParts.push(tok);
-  }
-
-  const query = !tag && !action && queryParts.length > 0 ? queryParts.join(" ") : null;
-  return { quality, query, tag, action };
-}
-
-/**
- * Encodes/decodes a compact feed spec string for WA `_tp:..._` reply tags and TG callbacks.
- */
-export function encodeTikPornSpec({ quality = "sd", query = null, tag = null, action = null } = {}) {
-  const qFlag = quality === "hd" ? "hd" : "sd";
-  if (tag) return `${qFlag}|t|${tag}`;
-  if (action) return `${qFlag}|a|${action}`;
-  if (query) return `${qFlag}|q|${query}`;
-  return `${qFlag}|h|`;
-}
-
-export function decodeTikPornSpec(spec = "") {
-  const parts = String(spec || "").split("|");
-  const quality = parts[0] === "hd" ? "hd" : "sd";
-  const mode = parts[1] || "h";
-  const value = parts.slice(2).join("|").trim() || null;
-  return {
-    quality,
-    tag: mode === "t" ? value : null,
-    action: mode === "a" ? value : null,
-    query: mode === "q" ? value : null,
-  };
-}
-
-/**
- * End-to-end helper: fetches a clip via `getTikPornVideos()` and downloads its MP4 buffer,
- * automatically bypassing stale cached URLs once if the CDN rejects a cached clip.
- */
-export async function fetchTikPornClip(options = {}) {
-  const target = buildTarget(options);
-  let lastErr = null;
-
-  for (const useCache of [true, false]) {
-    const list = await getTikPornVideos({ ...options, limit: 1, useCache });
-    const item = list[0];
-    if (!item?.url) {
-      lastErr = new Error("No TikPorn videos found");
-      if (!useCache) break;
-      continue;
-    }
-    try {
-      const buffer = await downloadTikPornVideo(item.url, { referer: target.url });
-      return { ...item, buffer };
-    } catch (err) {
-      lastErr = err;
-      // Fallback to alternate quality URL if available on the same clip
-      const altUrl = options.quality === "hd" ? item.url : item.hdUrl;
-      if (altUrl && altUrl !== item.url) {
-        try {
-          const buffer = await downloadTikPornVideo(altUrl, { referer: target.url });
-          return { ...item, url: altUrl, buffer };
-        } catch {}
-      }
-    }
-  }
-
-  throw lastErr || new Error("Failed to fetch TikPorn video");
 }
 
 export function clearTikPornCache() {
