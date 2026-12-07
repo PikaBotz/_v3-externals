@@ -100,6 +100,7 @@
     "id": "waifu-sfw",
     "name": "Waifu SFW",
     "owner": "PikaBotz",
+    "category": "fun",
     "type": "fun",
     "minVersion": "3.1.0",
     "desc": "High-res SFW anime waifu, neko, kitsune, husbando, maid, uniwaifu, shinobu & megumin artwork with multi-API failover.",

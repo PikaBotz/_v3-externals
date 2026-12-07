@@ -2,12 +2,7 @@
 import Cg from "../../../config.js";
 import { cmd } from "#core/plugins.js";
 import {
-  b,
-  code,
   esc,
-  i,
-  // link,
-  quote,
   summonedBy,
   withSummoner,
   cbReplyParams,
@@ -27,31 +22,14 @@ export const install = {
   ],
 };
 
-function buildTgHubHtml(prefix = "/") {
-  const lines = WAIFU_SFW_CATEGORIES.map((cat) => {
-    const aliasText = cat.aliases.length
-      ? ` ${i(`(${cat.aliases.map((a) => prefix + a).join(", ")})`)}`
-      : "";
-    return `• ${cat.emoji} ${code(`${prefix}${cat.cmdName}`)}${aliasText} — ${esc(cat.label)}`;
-  });
-
-  return (
-    `🌸 ${b(`WAIFU SFW GALLERY (${WAIFU_SFW_CATEGORIES.length})`) }\n\n` +
-    lines.join("\n") +
-    `\n\n${quote(`Usage: ${prefix}waifu, ${prefix}neko, ${prefix}uniwaifu, or ${prefix}waifupic <type>`)}`
-  );
-}
-
 function buildTgCaptionAndMarkup(category, _res) {
   const lines = [
-    // `${category.emoji} ${b(`WAIFU SFW • ${category.label}`)}`,
-    // ...(_res?.artist ? [`🎨 ${b("Artist :")} ${esc(_res.artist)}`] : []),
-    // ...(_res?.sourceUrl ? [`🔗 ${b("Source :")} ${link("Original Artwork", _res.sourceUrl)}`] : []),
+    // `${category.emoji} WAIFU SFW • ${category.label}`,
+    // ...(_res?.artist ? [`🎨 Artist : ${_res.artist}`] : []),
+    // ...(_res?.sourceUrl ? [`🔗 Source : ${_res.sourceUrl}`] : []),
   ];
 
   const row = [{ text: `🔄 Next ${category.label}`, callback_data: `wsfw:next:${category.key}` }];
-  // if (_res?.sourceUrl) row.push({ text: "🔗 Source", url: _res.sourceUrl });
-
   return {
     caption: lines.join("\n"),
     reply_markup: { inline_keyboard: [row] },
@@ -68,6 +46,13 @@ async function sendTgWaifuCommand(msg, category) {
       ...(caption ? { caption, parse_mode: "HTML" } : {}),
       reply_markup,
     };
+
+    if (res.isGif) {
+      return {
+        executed: true,
+        metadata: await msg.reply({ animation: res.buffer, ...basePayload }),
+      };
+    }
 
     try {
       return {
@@ -90,51 +75,6 @@ async function sendTgWaifuCommand(msg, category) {
 }
 
 export default [
-  cmd(
-    {
-      name: "waifupic",
-      alias: ["waifupics", "waifusfw"],
-      react: "🌸",
-      category: "fun",
-      platform: "TG",
-      usage: "[category]",
-      desc: "Browse or fetch high-res SFW anime waifu, neko, kitsune, husbando, maid, uniwaifu, shinobu & megumin art.",
-      exp: 35,
-    },
-    async (_bot, msg, { args, prefix, command }) => {
-      const sub = String(args[0] || "").trim().toLowerCase();
-      if (!sub) {
-        const quickRows = [];
-        for (let idx = 0; idx < WAIFU_SFW_CATEGORIES.length; idx += 2) {
-          const pair = WAIFU_SFW_CATEGORIES.slice(idx, idx + 2).map((c) => ({
-            text: `${c.emoji} ${c.label}`,
-            callback_data: `wsfw:next:${c.key}`,
-          }));
-          quickRows.push(pair);
-        }
-        return {
-          executed: true,
-          metadata: await msg.reply(buildTgHubHtml(prefix), {
-            parse_mode: "HTML",
-            reply_markup: { inline_keyboard: quickRows },
-          }),
-        };
-      }
-
-      const category = resolveWaifuCategory(sub);
-      if (!category) {
-        return {
-          executed: false,
-          metadata: await msg.html(
-            `${esc(Cg.RESPONSE.invalidOption)}\n\n${quote(`Send ${prefix}${command} to see all ${WAIFU_SFW_CATEGORIES.length} categories.`)}`,
-          ),
-        };
-      }
-
-      return sendTgWaifuCommand(msg, category);
-    },
-  ),
-
   ...WAIFU_SFW_CATEGORIES.map((category) =>
     cmd(
       {
@@ -171,6 +111,11 @@ export default [
         reply_markup,
         ...cbReplyParams(ctx),
       };
+
+      if (res.isGif) {
+        await ctx.telegram.sendAnimation(chatId, { source: res.buffer, filename }, extra);
+        return;
+      }
 
       try {
         await ctx.telegram.sendPhoto(chatId, { source: res.buffer, filename }, extra);

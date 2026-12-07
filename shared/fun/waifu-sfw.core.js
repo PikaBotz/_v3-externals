@@ -2,20 +2,25 @@
 /**
  * Shared SFW Anime / Waifu Artwork Engine for AnyaBotV3 External Plugins.
  *
- * Zero-API-key, multi-provider automatic failover across:
+ * Zero-API-key, multi-provider automatic failover across active APIs:
  *   - nekos.best v2   (https://nekos.best/api/v2/...)
- *   - waifu.im        (https://api.waifu.im/search?...)
+ *   - waifu.best      (https://api.waifu.best/images?IncludedTags=...&IsNsfw=False&OrderBy=Random&PageSize=1)
  *   - nekosia.cat v1  (https://api.nekosia.cat/api/v1/images/...)
  *   - nekosapi.com v4 (https://api.nekosapi.com/v4/images/random?...)
- *   - waifu.pics sfw  (https://api.waifu.pics/sfw/...)
  *
- * Downloads and validates image magic bytes so broken CDN links or HTML
- * error pages automatically fail over to the next healthy provider.
+ * Validates binary magic bytes and normalizes WebP -> JPEG via `sharp` for WhatsApp.
  */
 
-const META_TIMEOUT_MS = 9_000;
+import sharp from "sharp";
+
+const META_TIMEOUT_MS = 8_000;
 const IMAGE_TIMEOUT_MS = 14_000;
-const USER_AGENT = "AnyaBotV3-WaifuSFW/1.0 (+https://github.com/PikaBotz/AnyaBotV3)";
+const USER_AGENT = "AnyaBotV3-WaifuSFW/1.2 (+https://github.com/PikaBotz/AnyaBotV3)";
+
+const WAIFU_BEST_BASES = [
+  "https://api.waifu.best",
+  "https://waifu-api-eosin.vercel.app",
+];
 
 export const WAIFU_SFW_CATEGORIES = Object.freeze([
   {
@@ -27,10 +32,9 @@ export const WAIFU_SFW_CATEGORIES = Object.freeze([
     desc: "Random high-res SFW anime waifu artwork.",
     providers: [
       { id: "nekos.best", tag: "waifu" },
-      { id: "waifu.im", tag: "waifu" },
+      { id: "waifu.best", tag: "waifu" },
       { id: "nekosia.cat", tag: "cute" },
       { id: "nekosapi", tag: "girl" },
-      { id: "waifu.pics", tag: "waifu" },
     ],
   },
   {
@@ -44,7 +48,6 @@ export const WAIFU_SFW_CATEGORIES = Object.freeze([
       { id: "nekos.best", tag: "neko" },
       { id: "nekosia.cat", tag: "catgirl" },
       { id: "nekosapi", tag: "catgirl" },
-      { id: "waifu.pics", tag: "neko" },
     ],
   },
   {
@@ -80,7 +83,7 @@ export const WAIFU_SFW_CATEGORIES = Object.freeze([
     aliases: [],
     desc: "Random high-res SFW anime maid artwork.",
     providers: [
-      { id: "waifu.im", tag: "maid" },
+      { id: "waifu.best", tag: "maid" },
       { id: "nekosia.cat", tag: "maid" },
       { id: "nekosapi", tag: "maid" },
     ],
@@ -93,7 +96,7 @@ export const WAIFU_SFW_CATEGORIES = Object.freeze([
     aliases: [],
     desc: "Random high-res SFW anime school-uniform waifu artwork.",
     providers: [
-      { id: "waifu.im", tag: "uniform" },
+      { id: "waifu.best", tag: "uniform" },
       { id: "nekosia.cat", tag: "uniform" },
       { id: "nekosapi", tag: "school_uniform" },
     ],
@@ -106,9 +109,9 @@ export const WAIFU_SFW_CATEGORIES = Object.freeze([
     aliases: [],
     desc: "Random SFW Shinobu anime artwork.",
     providers: [
-      { id: "waifu.pics", tag: "shinobu" },
-      { id: "waifu.im", tag: "waifu" },
+      { id: "waifu.best", tag: "waifu" },
       { id: "nekos.best", tag: "waifu" },
+      { id: "nekosia.cat", tag: "cute" },
     ],
   },
   {
@@ -119,9 +122,9 @@ export const WAIFU_SFW_CATEGORIES = Object.freeze([
     aliases: [],
     desc: "Random SFW Megumin anime artwork.",
     providers: [
-      { id: "waifu.pics", tag: "megumin" },
-      { id: "waifu.im", tag: "waifu" },
+      { id: "waifu.best", tag: "waifu" },
       { id: "nekos.best", tag: "waifu" },
+      { id: "nekosia.cat", tag: "cute" },
     ],
   },
 ]);
@@ -154,21 +157,25 @@ function isSafeHttpUrl(url) {
 function detectImageType(buffer) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 12) return null;
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-    return { mime: "image/jpeg", ext: "jpg" };
+    return { mime: "image/jpeg", ext: "jpg", isGif: false };
   }
   if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
-    return { mime: "image/png", ext: "png" };
+    return { mime: "image/png", ext: "png", isGif: false };
   }
   if (
     buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
     buffer.subarray(8, 12).toString("ascii") === "WEBP"
   ) {
-    return { mime: "image/webp", ext: "webp" };
+    return { mime: "image/webp", ext: "webp", isGif: false };
   }
   if (buffer.subarray(0, 4).toString("ascii") === "GIF8") {
-    return { mime: "image/gif", ext: "gif" };
+    return { mime: "image/gif", ext: "gif", isGif: true };
   }
   return null;
+}
+
+export async function gifFirstFrameToJpeg(buffer) {
+  return sharp(buffer, { animated: false }).jpeg({ quality: 90 }).toBuffer();
 }
 
 async function queryProvider(provider, { fetchImpl = fetch } = {}) {
@@ -194,27 +201,41 @@ async function queryProvider(provider, { fetchImpl = fetch } = {}) {
     };
   }
 
-  if (provider.id === "waifu.im") {
-    const res = await fetchImpl(
-      `https://api.waifu.im/search?included_tags=${tag}`,
-      { headers, signal: AbortSignal.timeout(META_TIMEOUT_MS) },
-    );
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const item =
-      (Array.isArray(data?.images) ? data.images[0] : null) ||
-      (Array.isArray(data?.items) ? data.items[0] : null);
-    if (!isSafeHttpUrl(item?.url)) throw new Error("empty item");
-    const artistName =
-      item?.artist?.name ||
-      (Array.isArray(item?.artists) ? item.artists[0]?.name : null) ||
-      null;
-    return {
-      url: item.url.trim(),
-      artist: artistName,
-      sourceUrl: isSafeHttpUrl(item?.source) ? item.source.trim() : null,
-      provider: "waifu.im",
-    };
+  if (provider.id === "waifu.best") {
+    let lastErr = "no response";
+    for (const base of WAIFU_BEST_BASES) {
+      try {
+        const res = await fetchImpl(
+          `${base}/images?IncludedTags=${tag}&IsNsfw=False&OrderBy=Random&PageSize=1`,
+          { headers, signal: AbortSignal.timeout(META_TIMEOUT_MS) },
+        );
+        if (!res.ok) {
+          lastErr = `HTTP ${res.status}`;
+          continue;
+        }
+        const data = await res.json();
+        const item =
+          (Array.isArray(data?.items) ? data.items[0] : null) ||
+          (Array.isArray(data?.images) ? data.images[0] : null);
+        if (!isSafeHttpUrl(item?.url)) {
+          lastErr = "empty item";
+          continue;
+        }
+        const artistName =
+          item?.artist?.name ||
+          (Array.isArray(item?.artists) ? item.artists[0]?.name : null) ||
+          null;
+        return {
+          url: item.url.trim(),
+          artist: artistName,
+          sourceUrl: isSafeHttpUrl(item?.source) ? item.source.trim() : null,
+          provider: "waifu.best",
+        };
+      } catch (err) {
+        lastErr = err?.message || String(err);
+      }
+    }
+    throw new Error(lastErr);
   }
 
   if (provider.id === "nekosia.cat") {
@@ -254,33 +275,17 @@ async function queryProvider(provider, { fetchImpl = fetch } = {}) {
     };
   }
 
-  if (provider.id === "waifu.pics") {
-    const res = await fetchImpl(`https://api.waifu.pics/sfw/${tag}`, {
-      headers,
-      signal: AbortSignal.timeout(META_TIMEOUT_MS),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    if (!isSafeHttpUrl(data?.url)) throw new Error("empty url");
-    return {
-      url: data.url.trim(),
-      artist: null,
-      sourceUrl: null,
-      provider: "waifu.pics",
-    };
-  }
-
   throw new Error(`Unsupported provider: ${provider.id}`);
 }
 
-export async function downloadWaifuImage(url, { fetchImpl = fetch } = {}) {
+export async function downloadWaifuImage(url, { fetchImpl = fetch, convertWebpToJpeg = false } = {}) {
   const res = await fetchImpl(url, {
     headers: { "User-Agent": USER_AGENT },
     signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Image HTTP ${res.status}`);
 
-  const buffer = Buffer.from(await res.arrayBuffer());
+  let buffer = Buffer.from(await res.arrayBuffer());
   if (buffer.length === 0) {
     throw new Error("Empty image response");
   }
@@ -290,24 +295,32 @@ export async function downloadWaifuImage(url, { fetchImpl = fetch } = {}) {
     throw new Error("Response is not a valid image binary");
   }
 
-  return { buffer, mime: detected.mime, ext: detected.ext };
+  let { mime, ext, isGif } = detected;
+
+  // WhatsApp `imageMessage` drops or fails to display `image/webp`; normalize to JPEG
+  if (convertWebpToJpeg && mime === "image/webp") {
+    buffer = await sharp(buffer).jpeg({ quality: 92 }).toBuffer();
+    mime = "image/jpeg";
+    ext = "jpg";
+  }
+
+  return { buffer, mime, ext, isGif };
 }
 
 function orderProviders(providers, { shufflePrimary = true } = {}) {
   if (!shufflePrimary || providers.length <= 1) return [...providers];
-  const firstIsWaifuPics = providers[0]?.id === "waifu.pics";
-  if (firstIsWaifuPics) return [...providers];
-
-  const primary = providers.filter((p) => p.id !== "waifu.pics");
-  const fallback = providers.filter((p) => p.id === "waifu.pics");
-  for (let i = primary.length - 1; i > 0; i--) {
+  const copy = [...providers];
+  for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [primary[i], primary[j]] = [primary[j], primary[i]];
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return [...primary, ...fallback];
+  return copy;
 }
 
-export async function fetchWaifuSfwImage(categoryOrKey, { fetchImpl = fetch, shufflePrimary = true } = {}) {
+export async function fetchWaifuSfwImage(
+  categoryOrKey,
+  { fetchImpl = fetch, shufflePrimary = true, convertWebpToJpeg = false } = {},
+) {
   const category =
     typeof categoryOrKey === "string"
       ? resolveWaifuCategory(categoryOrKey)
@@ -323,7 +336,7 @@ export async function fetchWaifuSfwImage(categoryOrKey, { fetchImpl = fetch, shu
   for (const prov of chain) {
     try {
       const meta = await queryProvider(prov, { fetchImpl });
-      const media = await downloadWaifuImage(meta.url, { fetchImpl });
+      const media = await downloadWaifuImage(meta.url, { fetchImpl, convertWebpToJpeg });
       return {
         category,
         ...meta,
