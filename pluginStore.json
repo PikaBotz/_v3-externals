@@ -127,5 +127,18 @@
       "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/nsfw/rule34.js",
       "TG": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/nsfw/rule34.js"
     }
+  },
+  {
+    "id": "casino-pack",
+    "name": "Casino Pack",
+    "owner": "PikaBotz",
+    "category": "arcade",
+    "type": "casino",
+    "minVersion": "3.3.0",
+    "desc": "All-in-one external casino pack: High-Low (card thumbnail), Dice (2d6), European Wheel (wheel thumbnail), 3-Cup Shells, Punto Banco Baccarat & Scratch Tickets with restart-proof timeouts.",
+    "platforms": {
+      "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/casino/casino-pack.js",
+      "TG": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/casino/casino-pack.js"
+    }
   }
 ]
