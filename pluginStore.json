@@ -121,5 +121,18 @@
       "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/nsfw/waifu-nsfw.js",
       "TG": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/nsfw/waifu-nsfw.js"
     }
+  },
+  {
+    "id": "rule34",
+    "name": "Rule34",
+    "owner": "PikaBotz",
+    "type": "nsfw",
+    "category": "nsfw",
+    "minVersion": "3.1.0",
+    "desc": "18+ Rule34.xxx artwork & video fetcher by tag with inbuilt /nsfw group gate and Telegram spoiler blur.",
+    "platforms": {
+      "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/nsfw/rule34.js",
+      "TG": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/tg/nsfw/rule34.js"
+    }
   }
 ]
