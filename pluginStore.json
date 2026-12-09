@@ -134,7 +134,7 @@
     "owner": "PikaBotz",
     "category": "arcade",
     "type": "casino",
-    "minVersion": "3.3.0",
+    "minVersion": "3.4.0",
     "desc": "All-in-one external casino pack: High-Low (card thumbnail), Dice (2d6), European Wheel (wheel thumbnail), 3-Cup Shells, Punto Banco Baccarat & Scratch Tickets with restart-proof timeouts.",
     "platforms": {
       "WA": "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/plugins/wa/casino/casino-pack.js",

@@ -1,11 +1,12 @@
-// "for:anya.v3:tg@>=3.3.0"
+// "for:anya.v3:tg@>=3.4.0"
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT } from "#core/paths.js";
-import Cg from "../../../config.js";
+import Cg from "#config";
 import { cmd } from "#core/plugins.js";
 import { isLevelingEnabled } from "#core/leveling/index.js";
+import { checkActivityConflict } from "#core/activity-guard.js";
 import {
   b,
   cbReplyParams,
@@ -76,13 +77,11 @@ function rewardTagHtml(expAwarded, rpAwarded) {
 }
 
 function renderScratchGridHtml(grid) {
-  return code(
-    [
-      `${grid[0]}  ${grid[1]}  ${grid[2]}`,
-      `${grid[3]}  ${grid[4]}  ${grid[5]}`,
-      `${grid[6]}  ${grid[7]}  ${grid[8]}`,
-    ].join("\n"),
-  );
+  return [
+    `${grid[0]}  ${grid[1]}  ${grid[2]}`,
+    `${grid[3]}  ${grid[4]}  ${grid[5]}`,
+    `${grid[6]}  ${grid[7]}  ${grid[8]}`,
+  ].join("\n");
 }
 
 function buildTgHighLowView(res, ownerId) {
@@ -110,17 +109,17 @@ function buildTgHighLowView(res, ownerId) {
   if (settled) {
     caption =
       `🃏 ${b(`HIGH-LOW — ${statusText}`)}\n\n` +
-      `• ${b("Card :")}  ${code(formatCardShort(s.currentCard))}  •  ${b("Streak :")} ${code(String(s.streak))} (${code(`${s.multiplier.toFixed(2)}x`)})\n` +
-      `• ${b("Result :")}  ${code(formatSignedCash(s.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}\n` +
-      `• ${b("Wallet :")}  ${code(formatCash(res.wallet))}`;
+      `${b("Card :")}  ${b(esc(formatCardShort(s.currentCard)))}  •  ${b("Streak :")}  ${s.streak} ${i(`(${s.multiplier.toFixed(2)}x)`)}\n\n` +
+      `${b("Result :")}  ${code(formatSignedCash(s.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}\n` +
+      `💵 ${b("Wallet :")}  ${b(formatCash(res.wallet))}`;
     reply_markup = {
       inline_keyboard: [[{ text: `🔄 Play ${formatCash(s.bet)} Again`, callback_data: `cpk:hlnew:${ownerId}:${s.bet}` }]],
     };
   } else {
     caption =
-      `🃏 ${b("HIGH-LOW")}  ${code(s.gameId)}${res.tied ? ` ${i("(tie — push)")}` : res.resumed ? ` ${i("(resumed)")}` : ""}\n\n` +
-      `• ${b("Card :")}  ${code(formatCardShort(s.currentCard))}  •  ${b("Streak :")} ${code(String(s.streak))} (${code(`${s.multiplier.toFixed(2)}x`)})\n` +
-      `• ${b("Pending :")}  ${code(formatCash(Math.floor(s.bet * s.multiplier)))}  •  ${b("Timeout :")} ${code(formatDurationCompact(s.expiresAt - Date.now()))}`;
+      `🃏 ${b("HIGH-LOW")}${res.tied ? `  ${i("(tie — push)")}` : res.resumed ? `  ${i("(resumed)")}` : ""}\n\n` +
+      `${b("Card :")}  ${b(esc(formatCardShort(s.currentCard)))}  •  ${b("Streak :")}  ${s.streak} ${i(`(${s.multiplier.toFixed(2)}x)`)}\n` +
+      `${b("Pending :")}  ${b(formatCash(Math.floor(s.bet * s.multiplier)))}  •  ${i(`Timeout: ${formatDurationCompact(s.expiresAt - Date.now())}`)}`;
     const row = [];
     if (res.odds.hiMult > 0) row.push({ text: `⬆️ Higher (${res.odds.hiMult.toFixed(2)}x)`, callback_data: `cpk:hl:${ownerId}:higher` });
     if (res.odds.loMult > 0) row.push({ text: `⬇️ Lower (${res.odds.loMult.toFixed(2)}x)`, callback_data: `cpk:hl:${ownerId}:lower` });
@@ -163,8 +162,9 @@ async function sendTgWheel(msg, core, userId, rawBet, rawPick) {
   const cIcon = res.color === "green" ? "🟢" : res.color === "red" ? "🔴" : "⚫";
   const caption =
     `🎡 ${b(`WHEEL — ${cIcon} ${res.landed} ${res.color.toUpperCase()}`)}\n\n` +
-    `• ${b("Pick :")}  ${esc(res.pick.label)}  •  ${b("Result :")} ${code(formatSignedCash(res.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}\n` +
-    `• ${b("Wallet :")}  ${code(formatCash(res.wallet))}`;
+    `${b("Pick :")}  ${esc(res.pick.label)}\n` +
+    `${b("Result :")}  ${res.won ? "✅ Won" : "❌ Lost"}  ${code(formatSignedCash(res.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}\n\n` +
+    `💵 ${b("Wallet :")}  ${b(formatCash(res.wallet))}`;
   const reply_markup = {
     inline_keyboard: [[{ text: `🔄 Spin ${formatCash(res.bet)} (${rawPick})`, callback_data: `cpk:wh:${userId}:${res.bet}:${rawPick}` }]],
   };
@@ -188,24 +188,24 @@ async function sendTgWheel(msg, core, userId, rawBet, rawPick) {
 }
 
 function formatTgCupsResult(res) {
-  const row = [1, 2, 3].map((n) => (n === res.winningCup ? "💎" : "🥤")).join("   ");
+  const row = [1, 2, 3].map((n) => (n === res.winningCup ? "💎" : "🥤")).join("    ");
   return (
     `🥤 ${b(`CUPS — ${res.won ? "FOUND THE GEM!" : "EMPTY CUP"}`)}\n\n` +
-    `${row}\n` +
-    `• ${b("Picked :")}  Cup #${res.picked}  •  ${b("Gem :")} Cup #${res.winningCup}\n` +
-    `• ${b("Result :")}  ${code(formatSignedCash(res.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}\n` +
-    `• ${b("Wallet :")}  ${code(formatCash(res.wallet))}`
+    `${row}\n\n` +
+    `${b("Picked :")}  Cup #${res.picked}  •  ${b("Gem :")}  Cup #${res.winningCup}\n` +
+    `${b("Result :")}  ${code(formatSignedCash(res.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}\n\n` +
+    `💵 ${b("Wallet :")}  ${b(formatCash(res.wallet))}`
   );
 }
 
 function formatTgScratchResult(res) {
   const t = res.ticket;
-  const boxLine = res.boxMeta ? `\n• ${b("Bonus Loot :")}  +1× ${res.boxMeta.icon} ${esc(res.boxMeta.name)}` : "";
+  const boxLine = res.boxMeta ? `\n🎁 ${b("Bonus Loot :")}  +1× ${res.boxMeta.icon} ${b(esc(res.boxMeta.name))}` : "";
   return (
     `${t.tierEmoji} ${b(`${t.tierLabel.toUpperCase()} — ${t.outcome.label}`)}\n\n` +
     `${renderScratchGridHtml(t.grid)}\n\n` +
-    `• ${b("Result :")}  ${code(formatSignedCash(res.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}${boxLine}\n` +
-    `• ${b("Wallet :")}  ${code(formatCash(res.wallet))}`
+    `${b("Result :")}  ${code(formatSignedCash(res.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}${boxLine}\n\n` +
+    `💵 ${b("Wallet :")}  ${b(formatCash(res.wallet))}`
   );
 }
 
@@ -235,7 +235,9 @@ export default [
       if (!sub) {
         return {
           executed: false,
-          metadata: await msg.html(`🃏 ${b("Usage :")} ${code(`${prefix}${command} <amount|half|all>`)}`),
+          metadata: await msg.html(
+            `🃏 ${b("Usage :")} ${esc(`${prefix}${command}`)} <b><i>${esc("<amount|half|all>")}</i></b>\n\n<blockquote><i>Example: ${code(`${prefix}${command} 500`)}</i></blockquote>`,
+          ),
         };
       }
 
@@ -273,17 +275,20 @@ export default [
       if (!rawBet || !rawPick) {
         return {
           executed: false,
-          metadata: await msg.html(`🎲 ${b("Usage :")} ${code(`${prefix}${command} <amount> <low|high|7|2-12>`)}`),
+          metadata: await msg.html(
+            `🎲 ${b("Usage :")} ${esc(`${prefix}${command}`)} <b><i>${esc("<amount> <low|high|7|2-12>")}</i></b>\n\n<blockquote><i>Example: ${code(`${prefix}${command} 500 high`)}</i></blockquote>`,
+          ),
         };
       }
       const res = await core.playDice("TG", msg.sender, rawBet, rawPick);
       if (!res.ok) return { executed: false, metadata: await msg.html(`❌ ${esc(res.reason)}`) };
 
       const html =
-        `🎲 ${b("DICE ROLL")}  ${res.faces}  (${code(String(res.sum))})\n\n` +
-        `• ${b("Pick :")}  ${esc(res.pick.label)} (${code(`${res.pick.multiplier}x`)})\n` +
-        `• ${b("Result :")}  ${res.won ? "✅ Won" : "❌ Lost"} ${code(formatSignedCash(res.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}\n` +
-        `• ${b("Wallet :")}  ${code(formatCash(res.wallet))}`;
+        `🎲 ${b("DICE ROLL")}\n\n` +
+        `${res.faces}   →   ${b(String(res.sum))}\n\n` +
+        `${b("Pick :")}  ${esc(res.pick.label)}  ${i(`(${res.pick.multiplier}x)`)}\n` +
+        `${b("Result :")}  ${res.won ? "✅ Won" : "❌ Lost"}  ${code(formatSignedCash(res.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}\n\n` +
+        `💵 ${b("Wallet :")}  ${b(formatCash(res.wallet))}`;
       return {
         executed: true,
         metadata: await msg.reply(html, {
@@ -318,7 +323,9 @@ export default [
       if (!rawBet || !rawPick) {
         return {
           executed: false,
-          metadata: await msg.html(`🎡 ${b("Usage :")} ${code(`${prefix}${command} <amount> <red|black|green|odd|even|0-36>`)}`),
+          metadata: await msg.html(
+            `🎡 ${b("Usage :")} ${esc(`${prefix}${command}`)} <b><i>${esc("<amount> <red|black|green|odd|even|0-36>")}</i></b>\n\n<blockquote><i>Example: ${code(`${prefix}${command} 500 red`)}</i></blockquote>`,
+          ),
         };
       }
       return sendTgWheel(msg, core, msg.sender, rawBet, rawPick);
@@ -342,7 +349,9 @@ export default [
       if (!args[0]) {
         return {
           executed: false,
-          metadata: await msg.html(`🥤 ${b("Usage :")} ${code(`${prefix}${command} <amount> [1|2|3]`)}`),
+          metadata: await msg.html(
+            `🥤 ${b("Usage :")} ${esc(`${prefix}${command}`)} <b><i>${esc("<amount> [1|2|3]")}</i></b>\n\n<blockquote><i>Example: ${code(`${prefix}${command} 500`)}</i></blockquote>`,
+          ),
         };
       }
       const res = await core.startCups({
@@ -358,9 +367,9 @@ export default [
 
       const s = res.session;
       const html =
-        `🥤 ${b("3-CUP SHELL GAME")}  ${code(s.gameId)}${res.resumed ? ` ${i("(resumed)")}` : ""}\n\n` +
-        `🥤   🥤   🥤\n` +
-        `• ${b("Bet :")}  ${code(formatCash(s.bet))}  •  ${b("Win :")} ${code("2.85x")}`;
+        `🥤 ${b("3-CUP SHELL GAME")}${res.resumed ? `  ${i("(resumed)")}` : ""}\n\n` +
+        `🥤    🥤    🥤\n\n` +
+        `${b("Bet :")}  ${b(formatCash(s.bet))}  •  ${b("Payout :")}  2.85x`;
       return {
         executed: true,
         metadata: await msg.reply(html, {
@@ -401,21 +410,23 @@ export default [
       if (!rawBet || !rawSide) {
         return {
           executed: false,
-          metadata: await msg.html(`🎴 ${b("Usage :")} ${code(`${prefix}${command} <amount> <player|banker|tie>`)}`),
+          metadata: await msg.html(
+            `🎴 ${b("Usage :")} ${esc(`${prefix}${command}`)} <b><i>${esc("<amount> <player|banker|tie>")}</i></b>\n\n<blockquote><i>Example: ${code(`${prefix}${command} 1000 banker`)}</i></blockquote>`,
+          ),
         };
       }
       const res = await core.playBaccarat("TG", msg.sender, rawBet, rawSide);
       if (!res.ok) return { executed: false, metadata: await msg.html(`❌ ${esc(res.reason)}`) };
 
-      const pHand = res.playerCards.map(formatCardShort).join(" ");
-      const bHand = res.bankerCards.map(formatCardShort).join(" ");
+      const pHand = res.playerCards.map(formatCardShort).join("  ");
+      const bHand = res.bankerCards.map(formatCardShort).join("  ");
       const badge = res.result === "win" ? "✅ Won" : res.result === "push" ? "🤝 Push" : "❌ Lost";
       const html =
         `🎴 ${b(`BACCARAT — ${res.winner.toUpperCase()} WINS`)}\n\n` +
-        `• ${b("Player :")}  ${esc(pHand)} (${code(String(res.pVal))})\n` +
-        `• ${b("Banker :")}  ${esc(bHand)} (${code(String(res.bVal))})\n` +
-        `• ${b("Your Bet :")}  ${res.side.toUpperCase()} — ${badge} ${code(formatSignedCash(res.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}\n` +
-        `• ${b("Wallet :")}  ${code(formatCash(res.wallet))}`;
+        `${b("Player :")}  ${esc(pHand)}  ${b(`(${res.pVal})`)}\n` +
+        `${b("Banker :")}  ${esc(bHand)}  ${b(`(${res.bVal})`)}\n\n` +
+        `${b("Your Bet :")}  ${res.side.toUpperCase()} — ${badge}  ${code(formatSignedCash(res.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}\n` +
+        `💵 ${b("Wallet :")}  ${b(formatCash(res.wallet))}`;
       return { executed: true, metadata: await msg.html(html) };
     },
   ),
@@ -440,9 +451,10 @@ export default [
       if (!rawTier) {
         const html =
           `🎟️ ${b("SCRATCH TICKETS")}\n\n` +
-          `• 🥉 ${code("bronze")} — ${code("$500")} ${i("(up to 5.5x + Rare Box)")}\n` +
-          `• 🥈 ${code("silver")} — ${code("$2,500")} ${i("(up to 5.5x + Epic Box)")}\n` +
-          `• 🥇 ${code("gold")} — ${code("$10,000")} ${i("(up to 5.5x + Premium Box)")}`;
+          `🥉 ${b("bronze")} — $500  ${i("(up to 5.5x + Rare Box)")}\n` +
+          `🥈 ${b("silver")} — $2,500  ${i("(up to 5.5x + Epic Box)")}\n` +
+          `🥇 ${b("gold")} — $10,000  ${i("(up to 5.5x + Premium Box)")}\n\n` +
+          `<blockquote><i>Example: ${code(`${prefix}${command} bronze`)} — or tap a tier below</i></blockquote>`;
         return {
           executed: false,
           metadata: await msg.reply(html, {
@@ -473,8 +485,8 @@ export default [
 
       const t = res.ticket;
       const html =
-        `${t.tierEmoji} ${b(t.tierLabel.toUpperCase())}  ${code(t.gameId)}${res.resumed ? ` ${i("(resumed)")}` : ""}\n\n` +
-        `${code("⬜  ⬜  ⬜\n⬜  ⬜  ⬜\n⬜  ⬜  ⬜")}\n\n` +
+        `${t.tierEmoji} ${b(t.tierLabel.toUpperCase())}${res.resumed ? `  ${i("(resumed)")}` : ""}\n\n` +
+        `⬜  ⬜  ⬜\n⬜  ⬜  ⬜\n⬜  ⬜  ⬜\n\n` +
         quote("Tap below to scratch and reveal your 3×3 grid!");
       return {
         executed: true,
@@ -500,6 +512,10 @@ export default [
     if (ownerId && tapperId !== ownerId) return answer("⛔ This isn't your game!", true);
     if (!(await isLevelingEnabled("TG"))) {
       return answer(Cg.RESPONSE.levelingDisabled.replaceAll("@prefix", Cg.BOT_PREFIX), true);
+    }
+    const busy = await checkActivityConflict({ platform: "TG", userId: tapperId, requestedGroup: "game", prefix: Cg.BOT_PREFIX });
+    if (busy.conflict) {
+      return answer(`💼 ${busy.reason.slice(0, 190)}`, true);
     }
 
     try {
@@ -548,10 +564,11 @@ export default [
         if (!res.ok) return ctx.telegram.sendMessage(chatId, withSummoner(ctx.from, `❌ ${esc(res.reason)}`), { parse_mode: "HTML", ...cbReplyParams(ctx) });
         const html = withSummoner(
           ctx.from,
-          `🎲 ${b("DICE ROLL")}  ${res.faces}  (${code(String(res.sum))})\n\n` +
-            `• ${b("Pick :")}  ${esc(res.pick.label)} (${code(`${res.pick.multiplier}x`)})\n` +
-            `• ${b("Result :")}  ${res.won ? "✅ Won" : "❌ Lost"} ${code(formatSignedCash(res.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}\n` +
-            `• ${b("Wallet :")}  ${code(formatCash(res.wallet))}`,
+          `🎲 ${b("DICE ROLL")}\n\n` +
+            `${res.faces}   →   ${b(String(res.sum))}\n\n` +
+            `${b("Pick :")}  ${esc(res.pick.label)}  ${i(`(${res.pick.multiplier}x)`)}\n` +
+            `${b("Result :")}  ${res.won ? "✅ Won" : "❌ Lost"}  ${code(formatSignedCash(res.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}\n\n` +
+            `💵 ${b("Wallet :")}  ${b(formatCash(res.wallet))}`,
         );
         await ctx.telegram.sendMessage(chatId, html, {
           parse_mode: "HTML",
@@ -570,8 +587,9 @@ export default [
         const caption = withSummoner(
           ctx.from,
           `🎡 ${b(`WHEEL — ${cIcon} ${res.landed} ${res.color.toUpperCase()}`)}\n\n` +
-            `• ${b("Pick :")}  ${esc(res.pick.label)}  •  ${b("Result :")} ${code(formatSignedCash(res.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}\n` +
-            `• ${b("Wallet :")}  ${code(formatCash(res.wallet))}`,
+            `${b("Pick :")}  ${esc(res.pick.label)}\n` +
+            `${b("Result :")}  ${res.won ? "✅ Won" : "❌ Lost"}  ${code(formatSignedCash(res.delta))}${rewardTagHtml(res.expAwarded, res.rpAwarded)}\n\n` +
+            `💵 ${b("Wallet :")}  ${b(formatCash(res.wallet))}`,
         );
         const reply_markup = {
           inline_keyboard: [[{ text: `🔄 Spin ${formatCash(res.bet)} (${pick})`, callback_data: `cpk:wh:${ownerId}:${res.bet}:${pick}` }]],

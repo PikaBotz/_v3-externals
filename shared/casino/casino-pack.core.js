@@ -1,6 +1,6 @@
-// "for:anya.v3:all@>=3.3.0"
+// "for:anya.v3:all@>=3.4.0"
 /**
- * Shared All-in-One External Casino Pack Core for AnyaBotV3 (>=3.3.0).
+ * Shared All-in-One External Casino Pack Core for AnyaBotV3 (>=3.4.0).
  *
  * Includes 6 balanced, positive-wallet-only, crash-resistant games:
  *   1. High-Low   (multi-turn streak, 15m timeout, outage-safe auto-cashout, card thumbnail)
@@ -22,6 +22,7 @@ import { ASSETS_DIR } from "#core/paths.js";
 import { detectContainerMemoryMB, heavy } from "#core/resources.js";
 import { runWithPlatform } from "#core/platform-db.js";
 import { Leveling } from "#core/leveling/index.js";
+import { registerActivityProvider } from "#core/activity-guard.js";
 import {
   SHOP_BOXES,
   appendHistoryEntry,
@@ -1759,3 +1760,41 @@ export async function wheelThumbnail({
     return canvas.toBuffer("image/png");
   });
 }
+
+
+// Register external Casino Pack stateful games in the global Activity Conflict Registry (§5.13)
+registerActivityProvider("casino_pack_highlow", {
+  group: "game",
+  label: "High-Low streak",
+  async check({ platform, userId, nowMs }) {
+    if (!global.db?.get) return null;
+    const state = await loadPackState(platform);
+    const s = state.highlow[cleanUserId(userId)];
+    if (!s || s.status !== "ACTIVE" || (s.expiresAt && s.expiresAt <= nowMs)) return null;
+    return { active: true, label: `High-Low game (${s.gameId})`, cancelHint: "Finish or cashout with @prefixhl cashout first." };
+  },
+});
+
+registerActivityProvider("casino_pack_cups", {
+  group: "game",
+  label: "3-Cup Shell game",
+  async check({ platform, userId, nowMs }) {
+    if (!global.db?.get) return null;
+    const state = await loadPackState(platform);
+    const s = state.cups[cleanUserId(userId)];
+    if (!s || s.status !== "ACTIVE" || (s.expiresAt && s.expiresAt <= nowMs)) return null;
+    return { active: true, label: `3-Cup Shell game (${s.gameId})`, cancelHint: "Pick a cup (1–3) to finish your game first." };
+  },
+});
+
+registerActivityProvider("casino_pack_scratch", {
+  group: "game",
+  label: "Scratch Ticket",
+  async check({ platform, userId, nowMs }) {
+    if (!global.db?.get) return null;
+    const state = await loadPackState(platform);
+    const s = state.scratch[cleanUserId(userId)];
+    if (!s || s.status !== "ACTIVE" || (s.expiresAt && s.expiresAt <= nowMs)) return null;
+    return { active: true, label: `unscratched ${s.tierLabel} (${s.gameId})`, cancelHint: "Scratch your ticket first." };
+  },
+});
