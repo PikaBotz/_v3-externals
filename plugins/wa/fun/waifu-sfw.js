@@ -1,4 +1,4 @@
-// "for:anya.v3:wa@>=3.1.0"
+// "for:anya.v3:wa@>=3.5.7"
 import Cg from "../../../config.js";
 import { cmd } from "#core/plugins.js";
 import { gifUrlToWaMp4 } from "#services/reactions.js";
@@ -7,16 +7,7 @@ import {
   fetchWaifuSfwImage,
   gifFirstFrameToJpeg,
   resolveWaifuCategory,
-} from "#plugins/shared/fun/waifu-sfw.core.js";
-
-export const install = {
-  files: [
-    {
-      url: "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/shared/fun/waifu-sfw.core.js",
-      path: "plugins/shared/fun/waifu-sfw.core.js",
-    },
-  ],
-};
+} from "#services/waifu-sfw.js";
 
 async function sendWaWaifuCard(msg, category) {
   try {

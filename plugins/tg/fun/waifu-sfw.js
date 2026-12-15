@@ -1,4 +1,4 @@
-// "for:anya.v3:tg@>=3.1.0"
+// "for:anya.v3:tg@>=3.5.7"
 import Cg from "../../../config.js";
 import { cmd } from "#core/plugins.js";
 import {
@@ -11,16 +11,7 @@ import {
   WAIFU_SFW_CATEGORIES,
   fetchWaifuSfwImage,
   resolveWaifuCategory,
-} from "#plugins/shared/fun/waifu-sfw.core.js";
-
-export const install = {
-  files: [
-    {
-      url: "https://raw.githubusercontent.com/PikaBotz/_v3-externals/refs/heads/main/shared/fun/waifu-sfw.core.js",
-      path: "plugins/shared/fun/waifu-sfw.core.js",
-    },
-  ],
-};
+} from "#services/waifu-sfw.js";
 
 function buildTgCaptionAndMarkup(category, _res) {
   const lines = [
